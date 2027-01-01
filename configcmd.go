@@ -139,6 +139,8 @@ func cmdConfig(args []string) int {
 		err = configRm(rest)
 	case "model":
 		return cmdConfigModel(rest)
+	case "serve-dashboard":
+		return cmdConfigServe(rest)
 	default:
 		fail(M.UnknownSubcommand, args[0])
 		printConfigUsage()

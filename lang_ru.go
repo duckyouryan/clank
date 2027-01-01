@@ -58,6 +58,8 @@ var RU = Msgs{
   use <имя>                  сделать профиль активным
   rm <имя> [-y]              удалить профиль
   model <команда>            модели профиля (clank help config model)
+  serve-dashboard [--host h] [--port n]
+                             дашборд настроек (localhost:26000)
 
 значение "-" сбрасывает поле: --proxy -, --api-key -`,
 	ModelsHelp: `использование: clank models [-p <профиль>] [--all] [фильтр]
@@ -298,6 +300,13 @@ clank language переустанавливает его автоматичес�
 Пример:
   clank config create work --api-url https://api.example.com --api-key sk-... \
     --model big-model --tools true --vision true --model small-model --tools true`,
+	HelpConfigServe: `clank config serve-dashboard [--host <хост>] [--port <порт>]
+Дашборд всех настроек. По умолчанию localhost:26000. Слушает, пока не
+остановить (выход 0). Второй запуск — ошибка с pid уже запущенного
+(лок ~/.config/clank/serve-dashboard.pid). Перед записью, если файл
+на диске изменился с момента старта, спросит: перезаписать с сайта или
+сбросить изменения сайта. Копия до записи: config.json.ГГГГММДДТЧЧММСС.bak
+-h — справка, не хост. Браузер сам не открывается.`,
 	HelpConfigEdit: `clank config edit [-p <имя>] [--rename <новое>] [--api-url <url>] [--api-key <ключ|->]
                   [--proxy <url|->] [--reasoning-default <уровень|off|->]
                   [--exec-timeout <сек>]
@@ -395,4 +404,9 @@ clank language переустанавливает его автоматичес�
 	NoToolsMarked: "%s не умеет инструменты — отметил в конфиге",
 	PickPrompt:    "номер (Enter — стоп): ",
 	PickToolModel: "модели с инструментами:",
+	DashRunning:   "дашборд уже запущен, pid %d",
+	DashBadPort:   "неверный порт: %s",
+	DashListen:    "не удалось слушать %s: %v",
+	DashStarted:   "дашборд: %s",
+	DashBadActive: "активный профиль %s не из списка",
 }

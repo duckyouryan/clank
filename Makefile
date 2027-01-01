@@ -49,6 +49,14 @@ PLATFORMS := \
 	dragonfly/amd64 \
 	android/arm64
 
+# Кит дашборда проверяется при каждом запуске make, до любой цели.
+# Нет кита и не скачать — ошибка. Кит есть, но свежесть не проверить —
+# предупреждение в stderr и старая копия.
+_kit_rc := $(shell sh dashboard/ensure-kit.sh >&2; echo $$?)
+ifneq ($(filter 0,$(_kit_rc)),0)
+$(error кит: dashboard/ensure-kit.sh завершился с кодом $(_kit_rc))
+endif
+
 .PHONY: all build install clean check fmt vet release publish publish-patch publish-minor publish-major patch minor major
 
 all: build

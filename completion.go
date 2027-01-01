@@ -290,6 +290,7 @@ var compEN = compDesc{
 	config: map[string]string{
 		"create": "create a profile", "edit": "change a profile", "list": "list profiles",
 		"show": "show a profile", "use": "switch profile", "rm": "remove a profile", "model": "profile models",
+		"serve-dashboard": "settings dashboard",
 	},
 	model: map[string]string{
 		"list": "list models", "add": "add a model", "edit": "change a model", "rm": "remove a model",
@@ -317,6 +318,7 @@ var compRU = compDesc{
 	config: map[string]string{
 		"create": "создать профиль", "edit": "изменить профиль", "list": "список профилей",
 		"show": "показать профиль", "use": "переключить профиль", "rm": "удалить профиль", "model": "модели профиля",
+		"serve-dashboard": "дашборд настроек",
 	},
 	model: map[string]string{
 		"list": "список моделей", "add": "добавить модель", "edit": "изменить модель", "rm": "удалить модель",
@@ -336,7 +338,7 @@ var compRU = compDesc{
 
 var (
 	compCmds       = []string{"ask", "models", "config", "session", "mode", "lang", "completion", "update", "purge", "uninstall", "nuke", "help", "version"}
-	compConfig     = []string{"create", "edit", "list", "show", "use", "rm", "model"}
+	compConfig     = []string{"create", "edit", "list", "show", "use", "rm", "model", "serve-dashboard"}
 	compModel      = []string{"list", "add", "edit", "rm", "activate", "move", "enable", "disable"}
 	compProfileFl  = []string{"--api-url", "--api-key", "--proxy", "--reasoning-default", "--exec-timeout"}
 	compModelFl    = []string{"--name", "--reasoning", "--tools", "--vision", "--context"}
@@ -419,6 +421,9 @@ _clank() {
               else
                 compadd -- -p --profile --pos --new-id ` + strings.Join(compModelFl, " ") + `
               fi
+              ;;
+            serve-dashboard)
+              compadd -- --host --port
               ;;
           esac
           ;;
@@ -516,6 +521,9 @@ _clank() {
             COMPREPLY=($(compgen -W "-p --profile --pos --new-id ` + strings.Join(compModelFl, " ") + `" -- "$cur"))
           fi
           ;;
+        serve-dashboard)
+          COMPREPLY=($(compgen -W "--host --port" -- "$cur"))
+          ;;
       esac
       ;;
     models)
@@ -577,6 +585,8 @@ func fishScript(d compDesc) string {
 	w("complete -c clank -f -n '__fish_seen_subcommand_from install print; and __fish_seen_subcommand_from completion' -a 'zsh bash fish'")
 	w("complete -c clank -f -n '__fish_seen_subcommand_from help' -a '%s'", strings.Join(compHelp, " "))
 	w("complete -c clank -f -n '__fish_seen_subcommand_from models' -l all")
+	w("complete -c clank -n '__fish_seen_subcommand_from serve-dashboard' -l host -r")
+	w("complete -c clank -n '__fish_seen_subcommand_from serve-dashboard' -l port -r")
 	f := d.flags
 	w("complete -c clank -s c -l context -d '%s'", f["context"])
 	w("complete -c clank -s r -l resume -d '%s'", f["resume"])

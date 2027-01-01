@@ -58,6 +58,8 @@ each terminal tab has its own history; -r continues your own tab's`,
   use <name>                 make a profile active
   rm <name> [-y]             remove a profile
   model <command>            profile models (clank help config model)
+  serve-dashboard [--host h] [--port n]
+                             settings dashboard (localhost:26000)
 
 the value "-" resets a field: --proxy -, --api-key -`,
 	ModelsHelp: `usage: clank models [-p <profile>] [--all] [filter]
@@ -298,6 +300,13 @@ is not needed, it is stripped. The key is optional (local servers skip it).
 Example:
   clank config create work --api-url https://api.example.com --api-key sk-... \
     --model big-model --tools true --vision true --model small-model --tools true`,
+	HelpConfigServe: `clank config serve-dashboard [--host <host>] [--port <port>]
+Dashboard of every setting. Defaults to localhost:26000. Listens until
+stopped (exit 0). A second start is an error with the pid of the one
+already running (lock ~/.config/clank/serve-dashboard.pid). Before a
+write, if the file changed since start, it asks: overwrite from the site
+or discard the site's changes. Copy before the write: config.json.YYYYMMDDTHHMMSS.bak
+-h is help, not the host. The browser is not opened.`,
 	HelpConfigEdit: `clank config edit [-p <name>] [--rename <new>] [--api-url <url>] [--api-key <key|->]
                   [--proxy <url|->] [--reasoning-default <level|off|->]
                   [--exec-timeout <sec>]
@@ -395,4 +404,9 @@ list order = fallback order, the active model is the first enabled one.
 	NoToolsMarked: "%s does not support tools — marked in the config",
 	PickPrompt:    "number (Enter — stop): ",
 	PickToolModel: "models with tools:",
+	DashRunning:   "dashboard already running, pid %d",
+	DashBadPort:   "bad port: %s",
+	DashListen:    "cannot listen on %s: %v",
+	DashStarted:   "dashboard: %s",
+	DashBadActive: "active profile %s is not in the list",
 }

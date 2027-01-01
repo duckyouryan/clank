@@ -221,6 +221,7 @@ type Msgs struct {
 	FromProfile         string
 	HelpConfigCreate    string
 	HelpConfigEdit      string
+	HelpConfigServe     string
 	HelpMode            string
 	ListModels          string
 	MarkActive          string
@@ -292,6 +293,11 @@ type Msgs struct {
 	NoToolsMarked       string
 	PickPrompt          string
 	PickToolModel       string
+	DashRunning         string
+	DashBadPort         string
+	DashListen          string
+	DashStarted         string
+	DashBadActive       string
 }
 
 // M — активная таблица строк. Переключается один раз на старте.
@@ -366,28 +372,29 @@ func cmdHelp(args []string) int {
 	}
 	key := strings.ToLower(strings.Join(args, " "))
 	topics := map[string]string{
-		"ask":           M.HelpAsk,
-		"models":        M.ModelsHelp,
-		"config":        M.ConfigUsage,
-		"config create": M.HelpConfigCreate,
-		"config edit":   M.HelpConfigEdit,
-		"config list":   M.HelpConfigList,
-		"config show":   M.HelpConfigShow,
-		"config use":    M.HelpConfigUse,
-		"config rm":     M.HelpConfigRm,
-		"config model":  M.ModelUsage,
-		"session":       M.SessionUsage,
-		"session show":  M.HelpSessionShow,
-		"session clear": M.HelpSessionClear,
-		"session list":  M.HelpSessionList,
-		"mode":          M.HelpMode,
-		"lang":          M.HelpLanguage,
-		"language":      M.HelpLanguage,
-		"completion":    M.HelpCompletion,
-		"update":        M.HelpUpdate,
-		"purge":         M.HelpPurge,
-		"uninstall":     M.HelpUninstall,
-		"nuke":          M.HelpNuke,
+		"ask":                    M.HelpAsk,
+		"models":                 M.ModelsHelp,
+		"config":                 M.ConfigUsage,
+		"config create":          M.HelpConfigCreate,
+		"config edit":            M.HelpConfigEdit,
+		"config list":            M.HelpConfigList,
+		"config show":            M.HelpConfigShow,
+		"config use":             M.HelpConfigUse,
+		"config rm":              M.HelpConfigRm,
+		"config serve-dashboard": M.HelpConfigServe,
+		"config model":           M.ModelUsage,
+		"session":                M.SessionUsage,
+		"session show":           M.HelpSessionShow,
+		"session clear":          M.HelpSessionClear,
+		"session list":           M.HelpSessionList,
+		"mode":                   M.HelpMode,
+		"lang":                   M.HelpLanguage,
+		"language":               M.HelpLanguage,
+		"completion":             M.HelpCompletion,
+		"update":                 M.HelpUpdate,
+		"purge":                  M.HelpPurge,
+		"uninstall":              M.HelpUninstall,
+		"nuke":                   M.HelpNuke,
 	}
 	for _, verb := range []string{"list", "add", "edit", "rm", "activate", "move", "enable", "disable"} {
 		topics["config model "+verb] = M.ModelUsage
