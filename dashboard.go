@@ -490,6 +490,76 @@ func (d *dashState) discardConfig(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// dashImported — то, что дашборд кладёт в строку таблицы из /v1/models.
+// Поля ставятся только если провайдер их прислал: нет default_effort —
+// reasoning пустой, нет context_length — context 0.
+type dashImported struct {
+	ID        string `json:"id"`
+	Name      string `json:"name,omitempty"`
+	Tools     bool   `json:"tools"`
+	Vision    bool   `json:"vision"`
+	Reasoning string `json:"reasoning,omitempty"`
+	Context   int    `json:"context,omitempty"`
+}
+
+func importedFromRemote(m remoteModel) (dashImported, bool) {
+	id := strings.TrimSpace(m.ID)
+	if id == "" || !m.textOutput() {
+		return dashImported{}, false
+	}
+	out := dashImported{
+		ID:      id,
+		Name:    strings.TrimSpace(m.Name),
+		Tools:   containsString(m.SupportedParameters, "tools"),
+		Vision:  containsString(m.Architecture.InputModalities, "image"),
+		Context: m.ContextLength,
+	}
+	if out.Context < 0 {
+		out.Context = 0
+	}
+	if m.Reasoning != nil && strings.TrimSpace(m.Reasoning.DefaultEffort) != "" {
+		out.Reasoning = normReasoning(m.Reasoning.DefaultEffort)
+	}
+	return out, true
+}
+
+func (d *dashState) importModels(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		BaseURL string `json:"base_url"`
+		APIKey  string `json:"api_key"`
+		Proxy   string `json:"proxy"`
+	}
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
+	if err := dec.Decode(&in); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	if strings.TrimSpace(in.BaseURL) == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": fmt.Sprintf(M.NeedValueFor, "--api-url")})
+		return
+	}
+	list, err := listModels(Profile{
+		BaseURL: normalizeBaseURL(in.BaseURL),
+		APIKey:  strings.TrimSpace(in.APIKey),
+		Proxy:   strings.TrimSpace(in.Proxy),
+	})
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": err.Error()})
+		return
+	}
+	out := []dashImported{}
+	seen := map[string]bool{}
+	for _, m := range list {
+		item, ok := importedFromRemote(m)
+		if !ok || seen[item.ID] {
+			continue
+		}
+		seen[item.ID] = true
+		out = append(out, item)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"models": out})
+}
+
 func dashHandler(d *dashState, css string) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", d.serveIndex)
@@ -507,6 +577,7 @@ func dashHandler(d *dashState, css string) http.Handler {
 	mux.HandleFunc("GET /api/config", d.serveConfig)
 	mux.HandleFunc("POST /api/config", d.saveConfig)
 	mux.HandleFunc("POST /api/config/discard", d.discardConfig)
+	mux.HandleFunc("POST /api/models", d.importModels)
 	return mux
 }
 

@@ -9,47 +9,57 @@ var STR = {
     active: "Active profile",
     none: "none",
     mode: "Mode",
-    mode0: "Text only. No tools.",
-    modeR: "Reads run freely. Everything else asks, each time.",
-    modeW: "Reads and file edits run freely. Commands ask, each time.",
-    modeX: "Everything runs without asking, including keys and other directories.",
+    mode0: "Text only",
+    modeR: "Reads run freely. Everything else has to be confirmed each time",
+    modeW: "Reads and file edits run freely. Commands have to be confirmed each time",
+    modeX: "Everything runs without asking",
     language: "Language",
     auto: "auto",
     completions: "Completion scripts",
     noCompletions: "none installed",
-    completionsNote: "Where completion install wrote scripts. Not editable: lang and uninstall use this list.",
+    completionsNote: "",
     profile: "Profile",
     newProfile: "New profile",
     name: "Name",
     baseURL: "API URL",
-    baseNote: "A trailing /v1 is stripped on save, same as the CLI.",
+    baseNote: "",
     apiKey: "API key",
     proxy: "Proxy",
     proxyNote: "Empty uses HTTP_PROXY / HTTPS_PROXY.",
     reasoning: "Reasoning",
-    reasoningNote: "Empty uses the profile default. none is saved as off. on/true are rejected.",
+    reasoningCol: "Reasoning",
+    reasoningNote: "",
     reasoningDef: "Default reasoning",
     timeout: "Command timeout, seconds",
     timeoutNote: "0 is the default (10 minutes).",
     created: "Created",
-    createdNote: "Set when the profile is created. Not editable. Used only if active points nowhere.",
+    createdNote: "",
     models: "Models",
-    noModels: "No models yet. Order in this list is the fallback order.",
+    noModels: "No models yet.",
     id: "id",
     modelName: "Name",
     tools: "tools",
     vision: "vision",
     context: "Context",
-    contextNote: "Tokens. Empty means unknown. 128k and 1m are accepted.",
+    contextNote: "",
     disabled: "disabled",
     up: "Up",
     down: "Down",
     remove: "Remove",
     addModel: "Add model",
+    importModels: "Import from /models",
+    importTitle: "Already in the list",
+    importFromConfig: "from config",
+    importFromAPI: "from models",
+    importGo: "Import",
+    importCancel: "Cancel",
+    importAdded: "Added",
+    importNone: "The provider returned no text models.",
+    importBusy: "Importing…",
     addProfile: "Add profile",
     deleteProfile: "Delete",
     conflictTitle: "Config on disk changed",
-    conflictBody: "The file has changed since serve started. Overwrite it with the site, or discard the site's changes? Discard reloads the page and reads the file again.",
+    conflictBody: "The file on disk has changed.",
     keep: "Overwrite from the site",
     drop: "Discard site changes",
     loadFail: "Could not load the config.",
@@ -59,9 +69,9 @@ var STR = {
     needName: "Profile name is required.",
     dupName: "This profile name is already used.",
     needURL: "API URL is required.",
-    badReasoning: "Name a level, or off. on/true are not a level.",
+    badReasoning: "Bad reasoning level.",
     badTimeout: "Timeout is a whole number of seconds, 0 or more.",
-    badContext: "Context is a number of tokens, like 131072 or 128k.",
+    badContext: "Bad token count.",
     needID: "Model id is required.",
     dupID: "This model id is already in the profile.",
     badActive: "Active profile is not in the list."
@@ -73,47 +83,57 @@ var STR = {
     active: "Активный профиль",
     none: "нет",
     mode: "Режим",
-    mode0: "Только текст. Инструментов нет.",
-    modeR: "Чтение само. Всё остальное спрашивается каждый раз.",
-    modeW: "Чтение и правка файлов сами. Команды спрашиваются каждый раз.",
-    modeX: "Всё без вопросов, включая ключи и чужие каталоги.",
+    mode0: "Только текст",
+    modeR: "Чтение без подтверждения, остальные действия нужно подтверждать каждый раз",
+    modeW: "Чтение и запись без подтверждения, команды нужно подтверждать каждый раз",
+    modeX: "Всё без подтверждения",
     language: "Язык",
     auto: "авто",
     completions: "Скрипты автодополнения",
     noCompletions: "не установлены",
-    completionsNote: "Куда completion install положил скрипты. Менять нельзя: от списка зависят lang и uninstall.",
+    completionsNote: "",
     profile: "Профиль",
     newProfile: "Новый профиль",
     name: "Имя",
     baseURL: "URL API",
-    baseNote: "Хвостовой /v1 при сохранении снимается, как в CLI.",
+    baseNote: "",
     apiKey: "Ключ API",
     proxy: "Прокси",
     proxyNote: "Пусто — берутся HTTP_PROXY / HTTPS_PROXY.",
     reasoning: "Reasoning",
-    reasoningNote: "Пусто — берётся значение профиля. none пишется как off. on/true отвергаются.",
+    reasoningCol: "Рассуждение",
+    reasoningNote: "",
     reasoningDef: "Reasoning по умолчанию",
     timeout: "Таймаут команды, секунды",
     timeoutNote: "0 — значение по умолчанию (10 минут).",
     created: "Создан",
-    createdNote: "Ставится при создании профиля. Менять нельзя. Нужен, только если active указывает в никуда.",
+    createdNote: "",
     models: "Модели",
-    noModels: "Моделей нет. Порядок в списке — порядок фолбэка.",
+    noModels: "Моделей нет.",
     id: "id",
     modelName: "Имя",
     tools: "tools",
     vision: "vision",
     context: "Контекст",
-    contextNote: "Токены. Пусто — неизвестно. Можно 128k и 1m.",
+    contextNote: "",
     disabled: "выключена",
     up: "Выше",
     down: "Ниже",
     remove: "Убрать",
     addModel: "Добавить модель",
+    importModels: "Импорт из /models",
+    importTitle: "Уже есть в списке",
+    importFromConfig: "из конфига",
+    importFromAPI: "из models",
+    importGo: "Импортировать",
+    importCancel: "Отмена",
+    importAdded: "Добавлено",
+    importNone: "Провайдер не вернул текстовых моделей.",
+    importBusy: "Импорт…",
     addProfile: "Добавить профиль",
     deleteProfile: "Удалить",
     conflictTitle: "Конфиг на диске изменился",
-    conflictBody: "Файл изменился после запуска serve. Перезаписать его тем, что сейчас на сайте, или сбросить изменения сайта? Сброс перезагрузит страницу и прочитает файл заново.",
+    conflictBody: "Файл на диске изменился.",
     keep: "Перезаписать с сайта",
     drop: "Сбросить изменения сайта",
     loadFail: "Не удалось прочитать конфиг.",
@@ -123,9 +143,9 @@ var STR = {
     needName: "Нужно имя профиля.",
     dupName: "Такое имя профиля уже есть.",
     needURL: "Нужен URL API.",
-    badReasoning: "Назови уровень или off. on/true — не уровень.",
+    badReasoning: "Неверный уровень.",
     badTimeout: "Таймаут — целое число секунд, 0 или больше.",
-    badContext: "Контекст — число токенов, например 131072 или 128k.",
+    badContext: "Неверное число токенов.",
     needID: "Нужен id модели.",
     dupID: "Такой id модели в профиле уже есть.",
     badActive: "Активный профиль не из списка."
@@ -483,7 +503,10 @@ function renderGeneral() {
   stack.appendChild(modeCap);
   stack.appendChild(segmented("language", L.language, [
     ["auto", L.auto], ["ru", "ru"], ["en", "en"]
-  ], state.language, function (v) { state.language = v; }));
+  ], state.language, function (v) {
+    state.language = v;
+    applyPageLang(v);
+  }));
   c.body.appendChild(stack);
   return c;
 }
@@ -605,7 +628,7 @@ function renderModels(pi) {
     var table = el("table", "kit-table");
     var head = el("thead");
     var hr = el("tr");
-    var cols = [L.id, L.modelName, L.reasoning, L.context];
+    var cols = [L.id, L.reasoningCol, L.context];
     var c, th;
     for (c = 0; c < cols.length; c++) {
       th = el("th");
@@ -630,13 +653,19 @@ function renderModels(pi) {
     wrap.appendChild(table);
     box.appendChild(wrap);
   }
+  var addRow = el("span", "kit-hstack");
   var add = button("kit-btn kit-small", L.addModel);
   on(add, "click", function () {
     p.models.push(emptyModel());
     render();
     focusByPath("profiles." + pi + ".models." + (p.models.length - 1) + ".id");
   });
-  box.appendChild(add);
+  var imp = button("kit-btn kit-small", importingPi === pi ? L.importBusy : L.importModels);
+  if (importingPi === pi) imp.disabled = true;
+  on(imp, "click", function () { startImport(pi); });
+  addRow.appendChild(add);
+  addRow.appendChild(imp);
+  box.appendChild(addRow);
   return box;
 }
 
@@ -655,10 +684,6 @@ function modelRow(pi, j) {
   id.className = "kit-field-input kit-small";
   on(id, "input", function () { m.id = id.value; });
   td(id, "profiles." + pi + ".models." + j + ".id");
-  var name = input("text", m.name);
-  name.className = "kit-field-input kit-small";
-  on(name, "input", function () { m.name = name.value; });
-  td(name, "profiles." + pi + ".models." + j + ".name");
   var rs = input("text", m.reasoning);
   rs.className = "kit-field-input kit-small";
   on(rs, "input", function () { m.reasoning = rs.value; });
@@ -755,6 +780,174 @@ function save(overwrite) {
   });
 }
 
+var importJob = null;
+var importingPi = -1;
+
+function sameRecord(row, src) {
+  var ctx = src.context ? String(src.context) : "";
+  return !!row.tools === !!src.tools &&
+    !!row.vision === !!src.vision &&
+    trim(row.reasoning) === trim(src.reasoning || "") &&
+    trim(row.context) === ctx &&
+    trim(row.name) === trim(src.name || "");
+}
+
+function displayLang(v) {
+  if (v === "ru" || v === "en") return v;
+  return dashLang === "ru" ? "ru" : "en";
+}
+
+function setText(id, value) {
+  var node = document.getElementById(id);
+  if (!node) return;
+  while (node.firstChild) node.removeChild(node.firstChild);
+  node.appendChild(text(value));
+}
+
+function paintChrome() {
+  document.title = L.title;
+  setText("title", L.title);
+  setText("save", L.save);
+  setText("conflict-title", L.conflictTitle);
+  setText("conflict-text", L.conflictBody);
+  setText("conflict-keep", L.keep);
+  setText("conflict-drop", L.drop);
+  setText("import-title", L.importTitle);
+  setText("import-go", L.importGo);
+  setText("import-cancel", L.importCancel);
+}
+
+function applyPageLang(v) {
+  L = STR[displayLang(v)] || STR.en;
+  paintChrome();
+  if (state) render();
+}
+
+function remoteRow(src) {
+  return {
+    id: src.id || "",
+    name: src.name || "",
+    tools: !!src.tools,
+    vision: !!src.vision,
+    reasoning: src.reasoning || "",
+    context: src.context ? String(src.context) : "",
+    disabled: false
+  };
+}
+
+function applyRemote(row, src) {
+  row.name = src.name || "";
+  row.tools = !!src.tools;
+  row.vision = !!src.vision;
+  row.reasoning = src.reasoning || "";
+  row.context = src.context ? String(src.context) : "";
+}
+
+function startImport(pi) {
+  var p = state.profiles[pi];
+  if (importingPi >= 0) return;
+  if (!trim(p.base_url)) {
+    toast(L.needURL);
+    return;
+  }
+  importingPi = pi;
+  render();
+  xhr("POST", "/api/models", JSON.stringify({
+    base_url: trim(p.base_url),
+    api_key: p.api_key || "",
+    proxy: trim(p.proxy)
+  }), function (status, raw) {
+    var data = {};
+    importingPi = -1;
+    try { data = JSON.parse(raw || "{}"); } catch (e) { data = {}; }
+    if (status < 200 || status >= 300) {
+      render();
+      toast((data && data.error) || L.netFail);
+      return;
+    }
+    var remote = data.models || [];
+    if (!remote.length) {
+      render();
+      toast(L.importNone);
+      return;
+    }
+    var have = {};
+    var i;
+    for (i = 0; i < p.models.length; i++) have[trim(p.models[i].id)] = i;
+    var fresh = [];
+    var clashes = [];
+    for (i = 0; i < remote.length; i++) {
+      var id = trim(remote[i].id);
+      if (!id) continue;
+      if (have[id] === undefined) fresh.push(remote[i]);
+      else if (!sameRecord(p.models[have[id]], remote[i])) clashes.push({ at: have[id], src: remote[i] });
+    }
+    if (!clashes.length) {
+      for (i = 0; i < fresh.length; i++) p.models.push(remoteRow(fresh[i]));
+      render();
+      if (fresh.length) toast(L.importAdded + ": " + fresh.length);
+      return;
+    }
+    importJob = { pi: pi, fresh: fresh, clashes: clashes };
+    render();
+    fillImport(clashes);
+    if (window.kit && kit.modal) kit.modal.open("import");
+  });
+}
+
+function fillImport(clashes) {
+  var list = document.getElementById("import-list");
+  while (list.firstChild) list.removeChild(list.firstChild);
+  var i, box, lab, seg, item, radio, face, pair, k;
+  for (i = 0; i < clashes.length; i++) {
+    box = el("div");
+    lab = el("span", "kit-field-label");
+    lab.appendChild(text(clashes[i].src.id || ""));
+    box.appendChild(lab);
+    seg = el("span", "kit-segmented");
+    pair = [["config", L.importFromConfig], ["remote", L.importFromAPI]];
+    for (k = 0; k < pair.length; k++) {
+      item = el("label", "kit-segment");
+      radio = el("input", "kit-segment-native");
+      radio.type = "radio";
+      radio.name = "imp" + i;
+      radio.value = pair[k][0];
+      radio.checked = pair[k][0] === "config";
+      face = el("span", "kit-segment-face");
+      face.appendChild(text(pair[k][1]));
+      item.appendChild(radio);
+      item.appendChild(face);
+      seg.appendChild(item);
+    }
+    box.appendChild(seg);
+    list.appendChild(box);
+  }
+}
+
+function importChoice(i) {
+  var nodes = document.getElementsByName("imp" + i);
+  var k;
+  for (k = 0; k < nodes.length; k++) if (nodes[k].checked) return nodes[k].value;
+  return "config";
+}
+
+function applyImport() {
+  var job, p, i;
+  if (!importJob) return;
+  job = importJob;
+  p = state.profiles[job.pi];
+  if (!p) { importJob = null; return; }
+  for (i = 0; i < job.clashes.length; i++) {
+    if (importChoice(i) === "remote" && p.models[job.clashes[i].at]) {
+      applyRemote(p.models[job.clashes[i].at], job.clashes[i].src);
+    }
+  }
+  for (i = 0; i < job.fresh.length; i++) p.models.push(remoteRow(job.fresh[i]));
+  importJob = null;
+  if (window.kit && kit.modal) kit.modal.close("import");
+  render();
+}
+
 function discard() {
   if (saving) return;
   setSaving(true);
@@ -791,9 +984,13 @@ function load() {
   });
 }
 
-var ICON_WRENCH = '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4L15 12l-3-3 2.7-2.7z"/></svg>';
-var ICON_EYE = '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-var ICON_TRASH = '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/></svg>';
+function matIcon(d) {
+  return '<svg viewBox="0 0 24 24" width="16" height="16" style="fill:currentColor;stroke:none"><path d="' + d + '"></path></svg>';
+}
+/* Google Material Icons, 24px filled. style нужен: kit.css ставит всем svg fill:none. */
+var ICON_WRENCH = matIcon("M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z");
+var ICON_EYE = matIcon("M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z");
+var ICON_TRASH = matIcon("M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z");
 
 function iconBtn(cls, svg, title) {
   var b = el("button", cls);
@@ -806,18 +1003,9 @@ function iconBtn(cls, svg, title) {
 
 function boot() {
   if (window.kit && kit.accent) kit.accent("4285F4");
-  document.title = L.title;
-  var title = document.getElementById("title");
-  while (title.firstChild) title.removeChild(title.firstChild);
-  title.appendChild(text(L.title));
-  var saveBtn = document.getElementById("save");
-  while (saveBtn.firstChild) saveBtn.removeChild(saveBtn.firstChild);
-  saveBtn.appendChild(text(L.save));
-  on(saveBtn, "click", function () { save(false); });
-  document.getElementById("conflict-title").appendChild(text(L.conflictTitle));
-  document.getElementById("conflict-text").appendChild(text(L.conflictBody));
-  document.getElementById("conflict-keep").appendChild(text(L.keep));
-  document.getElementById("conflict-drop").appendChild(text(L.drop));
+  paintChrome();
+  on(document.getElementById("save"), "click", function () { save(false); });
+  on(document.getElementById("import-go"), "click", applyImport);
   on(document.getElementById("conflict-keep"), "click", function () {
     if (window.kit && kit.modal) kit.modal.close("conflict");
     save(true);

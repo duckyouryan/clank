@@ -185,6 +185,43 @@ func TestDashboardLock(t *testing.T) {
 	}
 }
 
+func TestImportedFromRemote(t *testing.T) {
+	text, ok := importedFromRemote(remoteModel{
+		ID:            " google/gemini ",
+		Name:          "Gemini",
+		ContextLength: 131072,
+		Architecture: struct {
+			InputModalities  []string `json:"input_modalities"`
+			OutputModalities []string `json:"output_modalities"`
+		}{
+			InputModalities:  []string{"text", "image"},
+			OutputModalities: []string{"text"},
+		},
+		Reasoning: &struct {
+			SupportedEfforts []string `json:"supported_efforts"`
+			DefaultEffort    string   `json:"default_effort"`
+		}{DefaultEffort: "none"},
+		SupportedParameters: []string{"tools", "temperature"},
+	})
+	if !ok || text.ID != "google/gemini" || !text.Tools || !text.Vision || text.Context != 131072 || text.Reasoning != "off" {
+		t.Fatalf("%+v ok=%v", text, ok)
+	}
+	audio, ok := importedFromRemote(remoteModel{
+		ID: "tts",
+		Architecture: struct {
+			InputModalities  []string `json:"input_modalities"`
+			OutputModalities []string `json:"output_modalities"`
+		}{OutputModalities: []string{"audio"}},
+	})
+	if ok || audio.ID != "" {
+		t.Fatalf("non-text must be skipped: %+v", audio)
+	}
+	bare, ok := importedFromRemote(remoteModel{ID: "plain"})
+	if !ok || bare.Tools || bare.Vision || bare.Reasoning != "" || bare.Context != 0 {
+		t.Fatalf("missing fields must stay empty: %+v", bare)
+	}
+}
+
 func TestInlineKitCSS(t *testing.T) {
 	css, err := inlineKitCSS()
 	if err != nil {
