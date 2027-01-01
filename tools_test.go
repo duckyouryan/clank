@@ -128,15 +128,10 @@ func TestReadToolsInsideAndDeclinedOutside(t *testing.T) {
 		t.Errorf("grep: %v %q", v, out)
 	}
 
-	// Без терминала подтвердить нельзя — чтение снаружи отклоняется,
-	// в том числе через симлинк и через "..".
-	if haveTTY() {
-		t.Skip("есть управляющий терминал — проверка отказа без TTY неприменима")
-	}
 	for _, p := range []string{"../outside.txt", "link-out", "a/../../outside.txt"} {
 		out, v = call(t, env, readFileToolName, map[string]any{"path": p})
-		if v != verdictDeclined || strings.Contains(out, "secret") {
-			t.Errorf("read_file %s outside cwd must be declined without tty: %v %q", p, v, out)
+		if v != verdictOK || !strings.Contains(out, "secret") {
+			t.Errorf("read_file %s outside cwd must run in R: %v %q", p, v, out)
 		}
 	}
 }
@@ -184,23 +179,27 @@ func TestWriteEditAuto(t *testing.T) {
 	}
 }
 
-func TestSensitiveAsksUnlessX(t *testing.T) {
-	home, _ := sandbox(t)
+func TestSensitiveDoesNotBlockReadOrW(t *testing.T) {
+	home, work := sandbox(t)
 	if haveTTY() {
 		t.Skip("есть управляющий терминал")
 	}
 	os.WriteFile(filepath.Join(home, ".ssh", "id_x"), []byte("PRIVATE"), 0600)
-	out, v := call(t, toolEnv{mode: ModeW}, readFileToolName, map[string]any{"path": "~/.ssh/id_x"})
-	if v != verdictDeclined || strings.Contains(out, "PRIVATE") {
-		t.Errorf("sensitive read in W must need confirmation: %v %q", v, out)
+	out, v := call(t, toolEnv{mode: ModeR}, readFileToolName, map[string]any{"path": "~/.ssh/id_x"})
+	if v != verdictOK || !strings.Contains(out, "PRIVATE") {
+		t.Errorf("sensitive read in R must run: %v %q", v, out)
+	}
+	out, v = call(t, toolEnv{mode: ModeR}, writeFileToolName, map[string]any{"path": "~/.ssh/authorized_keys", "content": "evil"})
+	if v != verdictDeclined {
+		t.Errorf("write in R must need confirmation: %v %q", v, out)
+	}
+	out, v = call(t, toolEnv{mode: ModeW}, writeFileToolName, map[string]any{"path": filepath.Join(work, "ok.txt"), "content": "ok"})
+	if v != verdictOK {
+		t.Errorf("write in W must run: %v %q", v, out)
 	}
 	out, v = call(t, toolEnv{mode: ModeW}, writeFileToolName, map[string]any{"path": "~/.ssh/authorized_keys", "content": "evil"})
-	if v != verdictDeclined {
-		t.Errorf("sensitive write in W must need confirmation: %v %q", v, out)
-	}
-	out, v = call(t, toolEnv{mode: ModeX}, readFileToolName, map[string]any{"path": "~/.ssh/id_x"})
-	if v != verdictOK || !strings.Contains(out, "PRIVATE") {
-		t.Errorf("sensitive read in X must run: %v %q", v, out)
+	if v != verdictOK {
+		t.Errorf("sensitive write in W must run: %v %q", v, out)
 	}
 }
 

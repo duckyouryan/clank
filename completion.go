@@ -282,7 +282,7 @@ type compDesc struct {
 
 var compEN = compDesc{
 	cmds: map[string]string{
-		"ask": "ask the model", "models": "list provider models", "config": "manage profiles and models",
+		"ask": "ask the model", "shell": "interactive prompt", "models": "list provider models", "config": "manage profiles and models",
 		"session": "manage sessions", "mode": "permission mode", "lang": "interface language",
 		"completion": "shell completion", "update": "update from GitHub", "purge": "wipe user data",
 		"uninstall": "remove the binary", "nuke": "remove everything", "help": "show help", "version": "print version",
@@ -310,7 +310,7 @@ var compEN = compDesc{
 
 var compRU = compDesc{
 	cmds: map[string]string{
-		"ask": "спросить модель", "models": "модели провайдера", "config": "профили и модели",
+		"ask": "спросить модель", "shell": "интерактивный шелл", "models": "модели провайдера", "config": "профили и модели",
 		"session": "управление сессиями", "mode": "режим прав", "lang": "язык интерфейса",
 		"completion": "автодополнение", "update": "обновление с GitHub", "purge": "стереть данные",
 		"uninstall": "удалить бинарник", "nuke": "удалить всё", "help": "справка", "version": "версия",
@@ -337,7 +337,7 @@ var compRU = compDesc{
 }
 
 var (
-	compCmds       = []string{"ask", "models", "config", "session", "mode", "lang", "completion", "update", "purge", "uninstall", "nuke", "help", "version"}
+	compCmds       = []string{"ask", "shell", "models", "config", "session", "mode", "lang", "completion", "update", "purge", "uninstall", "nuke", "help", "version"}
 	compConfig     = []string{"create", "edit", "list", "show", "use", "rm", "model", "serve-dashboard"}
 	compModel      = []string{"list", "add", "edit", "rm", "activate", "move", "enable", "disable"}
 	compProfileFl  = []string{"--api-url", "--api-key", "--proxy", "--reasoning-default", "--exec-timeout"}
@@ -346,7 +346,7 @@ var (
 	compModes      = []string{"show", "0", "R", "W", "X"}
 	compComplVerbs = []string{"install", "uninstall", "print"}
 	compLangs      = []string{"en", "ru", "auto"}
-	compHelp       = []string{"ask", "models", "config", "session", "mode", "lang", "completion", "update", "purge", "uninstall", "nuke"}
+	compHelp       = []string{"ask", "shell", "models", "config", "session", "mode", "lang", "completion", "update", "purge", "uninstall", "nuke"}
 	compLevels     = "off low medium high max"
 	compProfilesSh = `clank config list 2>/dev/null | sed 's/^[* ] //;s/ .*//'`
 )
@@ -382,7 +382,10 @@ _clank() {
     '*'{-i,--image}'[` + f["image"] + `]:file:_files' \
     '(-p --profile)'{-p,--profile}'[` + f["profile"] + `]:profile:_clank_profiles' \
     '(-m --model)'{-m,--model}'[` + f["model"] + `]:model:' \
-    '--mode[` + f["mode"] + `]:mode:(0 R W X)' \
+    '-0[` + f["mode"] + `]' \
+    '-R[` + f["mode"] + `]' \
+    '-W[` + f["mode"] + `]' \
+    '-X[` + f["mode"] + `]' \
     '--reasoning[` + f["reasoning"] + `]:level:(` + compLevels + `)' \
     '(-h --help)'{-h,--help}'[` + f["help"] + `]' \
     '1: :->cmds' \
@@ -477,13 +480,11 @@ _clank() {
   cur="${COMP_WORDS[COMP_CWORD]}"
   prev="${COMP_WORDS[COMP_CWORD-1]}"
   local cmds="` + strings.Join(compCmds, " ") + `"
-  local askflags="-c -r -v -q -i -p -m -h --context --resume --verbose --quiet --image --profile --model --mode --reasoning --help"
+  local askflags="-c -r -v -q -i -p -m -0 -R -W -X -h --context --resume --verbose --quiet --image --profile --model --reasoning --help"
 
   case "$prev" in
     -p|--profile)
       COMPREPLY=($(compgen -W "$(` + compProfilesSh + `)" -- "$cur")); return 0 ;;
-    --mode)
-      COMPREPLY=($(compgen -W "0 R W X" -- "$cur")); return 0 ;;
     --reasoning|--reasoning-default)
       COMPREPLY=($(compgen -W "` + compLevels + `" -- "$cur")); return 0 ;;
     --tools|--vision)
@@ -595,9 +596,12 @@ func fishScript(d compDesc) string {
 	w("complete -c clank -s i -l image -r -F -d '%s'", f["image"])
 	w("complete -c clank -s p -l profile -x -a '(__clank_profiles)' -d '%s'", f["profile"])
 	w("complete -c clank -s m -l model -x -d '%s'", f["model"])
-	w("complete -c clank -l mode -x -a '0 R W X' -d '%s'", f["mode"])
 	w("complete -c clank -l reasoning -x -a '%s' -d '%s'", compLevels, f["reasoning"])
 	w("complete -c clank -s h -l help -d '%s'", f["help"])
+	w("complete -c clank -s 0 -d '%s'", f["mode"])
+	w("complete -c clank -s R -d '%s'", f["mode"])
+	w("complete -c clank -s W -d '%s'", f["mode"])
+	w("complete -c clank -s X -d '%s'", f["mode"])
 	return b.String()
 }
 

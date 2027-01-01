@@ -155,7 +155,7 @@ type pathInfo struct {
 	shown     string // как просила модель — для показа
 	real      string // абсолютный путь после Clean и разворота симлинков
 	inside    bool   // внутри рабочего каталога
-	sensitive bool   // ключи и конфиги — всегда с подтверждением
+	sensitive bool   // ключи и конфиги: в R/W это не ограничивает чтение и запись
 	exists    bool
 	isDir     bool
 }
@@ -317,25 +317,15 @@ type toolEnv struct {
 	timeout time.Duration
 }
 
-// confirmRead — внутри cwd само. Вне папки и в каталогах ключей — вопрос,
-// кроме X: там не спрашивается ничего.
+// confirmRead — в R, W и X чтение везде без вопроса.
 func confirmRead(env toolEnv, pi pathInfo, what string) bool {
-	if env.mode != ModeX && (pi.sensitive || !pi.inside) {
-		title := fmt.Sprintf(M.ToolWantsOut, what)
-		if pi.sensitive {
-			title = fmt.Sprintf(M.ToolWantsSens, what)
-		}
-		return confirmTool(title, sanitizeForDisplay(pi.real))
-	}
 	info(M.ToolDoing, what, sanitizeForDisplay(pi.shown))
 	return true
 }
 
-// confirmWrite — R спрашивает всегда. W сам только внутри cwd и не в ключах.
-// X сам всегда.
+// confirmWrite — R спрашивает всегда. W и X пишут везде без вопроса.
 func confirmWrite(env toolEnv, pi pathInfo, what, preview string) bool {
-	free := env.mode == ModeX || (env.mode == ModeW && pi.inside && !pi.sensitive)
-	if free {
+	if env.mode == ModeW || env.mode == ModeX {
 		info(M.ToolDoing, what, sanitizeForDisplay(pi.shown))
 		return true
 	}

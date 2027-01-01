@@ -301,6 +301,22 @@ type Msgs struct {
 	DashListen          string
 	DashStarted         string
 	DashBadActive       string
+	ShellUsage          string
+	ShellNoTTY          string
+	ShellHeader         string
+	ShellReasonOn       string
+	ShellReasonOff      string
+	ShellReasonUnset    string
+	ShellCurrent        string
+	ShellReasonOnVal    string
+	ShellReasonOffVal   string
+	ShellReasonUnsetVal string
+	ShellBadCmd         string
+	ShellNoLevel        string
+	ShellCtxCleared     string
+	ShellMark           string
+	ShellRawFail        string
+	HelpShell           string
 }
 
 // M — активная таблица строк. Переключается один раз на старте.
@@ -391,6 +407,7 @@ func cmdHelp(args []string) int {
 		"session clear":          M.HelpSessionClear,
 		"session list":           M.HelpSessionList,
 		"mode":                   M.HelpMode,
+		"shell":                  M.HelpShell,
 		"lang":                   M.HelpLanguage,
 		"language":               M.HelpLanguage,
 		"completion":             M.HelpCompletion,

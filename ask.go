@@ -77,7 +77,6 @@ func cmdAsk(args []string) int {
 			{"-i", "--image", nil, &imagePaths},
 			{"-p", "--profile", &profileFlag, nil},
 			{"-m", "--model", &modelFlag, nil},
-			{"", "--mode", &modeFlag, nil},
 			{"", "--reasoning", &reasonFlag, nil},
 		} {
 			v, ok, err := flagValue(args, &i, f.short, f.long)
@@ -109,6 +108,14 @@ func cmdAsk(args []string) int {
 			verboseLevel = vVerbose
 		case a == "-q" || a == "--quiet":
 			verboseLevel = vQuiet
+		case a == "-0":
+			modeFlag = "0"
+		case a == "-R":
+			modeFlag = "R"
+		case a == "-W":
+			modeFlag = "W"
+		case a == "-X":
+			modeFlag = "X"
 		case a == "-h" || a == "--help":
 			usage()
 			return exitOK

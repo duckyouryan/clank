@@ -67,9 +67,9 @@ func buildSystemPromptRU(useTools bool, vision bool, mode ToolMode, cwd, host st
 	b.WriteString("- Деструктивное (rm, dd, перезапись файлов) — только по явной просьбе. Если просьбы не было, а действие нужно для задачи — спроси через question: что и зачем делаешь, какие последствия, варианты да/нет.\n")
 	switch mode {
 	case ModeR:
-		b.WriteString("- Режим R: чтение в рабочей папке само. Запись, команды, чтение вне папки и в каталогах ключей терминал спросит на каждое действие.\n")
+		b.WriteString("- Режим R: чтение где угодно само. Запись и команды терминал спросит на каждое действие.\n")
 	case ModeW:
-		b.WriteString("- Режим W: чтение и правка файлов в рабочей папке сами. Команды, пути вне папки и каталоги ключей — только после подтверждения в терминале.\n")
+		b.WriteString("- Режим W: чтение и правка файлов где угодно сами. Команды — только после подтверждения в терминале.\n")
 	case ModeX:
 		b.WriteString("- Режим X: подтверждений нет, в том числе для команд и каталогов с ключами.\n")
 	}
@@ -116,9 +116,9 @@ func buildSystemPromptEN(useTools bool, vision bool, mode ToolMode, cwd, host st
 	b.WriteString("- Destructive actions (rm, dd, overwriting files) — only on explicit request. If there was no request but the action is needed for the task — ask via question: what you are doing and why, the consequences, yes/no options.\n")
 	switch mode {
 	case ModeR:
-		b.WriteString("- Mode R: reads inside the working directory run freely. Writes, commands, reads outside it and in key directories are confirmed in the terminal, each time.\n")
+		b.WriteString("- Mode R: reads anywhere run freely. Writes and commands are confirmed in the terminal, each time.\n")
 	case ModeW:
-		b.WriteString("- Mode W: reads and file edits inside the working directory run freely. Commands, paths outside it and key directories need confirmation in the terminal.\n")
+		b.WriteString("- Mode W: reads and file edits anywhere run freely. Commands need confirmation in the terminal.\n")
 	case ModeX:
 		b.WriteString("- Mode X: nothing is confirmed, including commands and key directories.\n")
 	}

@@ -47,6 +47,9 @@ All code is in package `main` (single package, flat directory). No subdirectorie
 | `exec.go`       | Shell execution, output capping                             |
 | `exec_*.go`     | Platform-specific shell execution (Unix/Windows)            |
 | `lifecycle.go`  | `purge`, `uninstall`, and `nuke` commands                   |
+| `shell.go`      | Interactive prompt: slash commands, child `clank ask`       |
+| `lineedit.go`   | Raw line editor for the shell                               |
+| `term_*.go`     | Platform raw terminal (Unix/Windows)                        |
 | `session.go`    | Per-TTY session persistence, GC                             |
 | `session_*.go`  | Platform-specific session identity (Unix/Windows)           |
 | `systemprompt.go` | Builds the system prompt per model and mode               |
@@ -62,8 +65,10 @@ All code is in package `main` (single package, flat directory). No subdirectorie
 ## Command dispatch (`main.go`)
 
 ```
+no args       → cmdShell
 os.Args[1] → switch:
   "ask"        → cmdAsk(rest)
+  "shell"      → cmdShell               // same as no args
   "models"     → cmdModels(rest)        // provider model list, a hint for `config model add`
   "config"     → cmdConfig(rest)
   "session"    → cmdSession(rest)
@@ -76,6 +81,8 @@ os.Args[1] → switch:
 ```
 
 The `default` branch means `clank "why is grub broken"` works without the `ask` subword. Conflict only when the question's first word is itself a subcommand name — for that, `clank ask ...` exists.
+
+`clank` with no arguments, or `clank shell`, is a prompt over ordinary `clank ask` calls. The first question has no `-r`, later ones do. `/mode`, `/model`, `/profile` and `/reasoning` change flags for that process only and are not written to the config. `/clear` and a profile switch drop the session. Ctrl+C while editing clears the line; during a request it kills the child and the prompt returns. Ctrl+D on an empty line exits.
 
 **Exit codes** (defined in `ui.go`):
 
@@ -122,7 +129,7 @@ clank mode [show|0|R|W|X]
 - `-c/--context`, `-r/--resume`, `-v/--verbose`, `-q/--quiet`, `-i/--image <file>` (repeatable), `--`
 - `-p/--profile <name>` — profile for this run
 - `-m/--model <id|N>` — that model goes first (even if disabled), the rest of the enabled chain stays as fallback
-- `--mode 0|R|W|X` — permission mode for this run
+- `-0`, `-R`, `-W`, `-X` — permission mode for this run (`-r` stays resume)
 - `--reasoning <level|off>` — overrides model and profile reasoning for this run
 
 **Nothing set by flags is persisted** — not in the config, not in the session.
@@ -174,15 +181,13 @@ Schemas and tool results to the model are **English and never localized**. Caps 
 - `inside` = `within(cwdReal, real)`, compared via `filepath.Rel`, **not** `HasPrefix` (`/a/proj-evil` is not inside `/a/proj`).
 - `sensitive` = inside `~/.ssh`, `~/.gnupg` or the clank config dir.
 
-| | inside cwd | outside cwd | sensitive |
-|---|---|---|---|
-| read, mode 0/R/W | auto | confirm | confirm |
-| read, mode X | auto | auto | auto |
-| write, mode 0/R | confirm | confirm | confirm |
-| write, mode W | auto | confirm | confirm |
-| write, mode X | auto | auto | auto |
-| shell, mode 0/R/W | confirm | confirm | confirm |
-| shell, mode X | auto | auto | auto |
+| | anywhere |
+|---|---|
+| read, mode R/W/X | auto |
+| write, mode R | confirm |
+| write, mode W/X | auto |
+| shell, mode R/W | confirm |
+| shell, mode X | auto |
 
 Operations run through `os.Root` (`openAt`): inside cwd the root is cwd itself, so neither `..` nor a symlink swapped after the check can escape; outside cwd (after confirmation) the root is the nearest existing ancestor of the target.
 
@@ -352,7 +357,7 @@ sessionFile {
 }
 ```
 
-The mode is **not** stored in the session: `--mode` applies to one run only (the old `--yolo` leaked into `-r` this way).
+The mode is **not** stored in the session: `-0`/`-R`/`-W`/`-X` apply to one run only (the old `--yolo` leaked into `-r` this way).
 
 - `loadSession(profile)` discards a session written by another profile (it may contain `role:"tool"` messages) with a notice. Don't suppress that notice.
 - `saveSession` is called via `finish()` in `cmdAsk` on **all** exit paths, including API errors.
@@ -460,7 +465,7 @@ Replaces control characters (except `\n` and `\t`) with `\xNN` / `\uNNNN` escape
 10. **`cappedWriter.Write` always returns `(n, nil)`.**
 11. **Config mutations go through `updateConfig`**, never load-modify-`saveConfigFile` across a long-running operation.
 12. **File tools operate through `os.Root`** from `openAt` after `resolvePath`; never `os.ReadFile`/`os.WriteFile` on a model-supplied path directly.
-13. **Run flags are never persisted** (`-p`, `-m`, `--mode`, `--reasoning`).
+13. **Run flags are never persisted** (`-p`, `-m`, `-0`/`-R`/`-W`/`-X`, `--reasoning`).
 
 ---
 

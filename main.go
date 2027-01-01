@@ -16,8 +16,7 @@ func main() {
 	initLang()
 	migrateStoredMode()
 	if len(os.Args) < 2 {
-		usage()
-		os.Exit(exitConfig)
+		os.Exit(cmdShell(nil))
 	}
 
 	cmd := os.Args[1]
@@ -27,6 +26,8 @@ func main() {
 	switch cmd {
 	case "ask":
 		code = cmdAsk(rest)
+	case "shell":
+		code = cmdShell(rest)
 	case "models":
 		code = cmdModels(rest)
 	case "config":

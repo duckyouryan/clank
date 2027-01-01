@@ -54,7 +54,7 @@ func TestCompletionCoversCommands(t *testing.T) {
 			}
 		}
 	}
-	for _, flag := range []string{"-c", "-r", "-v", "-q", "-i", "-p", "-m", "--mode", "--reasoning", "--image", "--profile", "--model"} {
+	for _, flag := range []string{"-c", "-r", "-v", "-q", "-i", "-p", "-m", "-0", "-R", "-W", "-X", "--reasoning", "--image", "--profile", "--model"} {
 		for shell, s := range scripts {
 			if !containsWord(s, flag) {
 				t.Errorf("%s script misses ask flag %q", shell, flag)

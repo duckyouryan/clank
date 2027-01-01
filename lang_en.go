@@ -11,12 +11,14 @@ usage:
   clank -i <file> <question>            attach an image (PNG, JPG, WebP, GIF)
   clank -p <profile> <question>         another profile for this run
   clank -m <id|N> <question>            another model for this run (the rest as fallback)
-  clank --mode 0|R|W|X <question>      permission mode for this run
+  clank -0|-R|-W|-X <question>         mode for this run; overrides the saved one
   clank --reasoning <level|off> ...     reasoning level for this run
   clank -v | -q <question>              verbose log / quiet
   clank -- <question>                   the rest is question text even if it looks like a flag
 
   clank ask <question>                  the same explicitly (if the question starts with a command word)
+  clank                                 interactive shell
+  clank shell                           the same
 
   clank config create <name> --api-url <url> [--api-key <key>] [--model <id> ...]
   clank config edit [-p <name>] [--api-url|--api-key|--proxy|--rename ...]
@@ -75,7 +77,7 @@ the value "-" resets a field: --proxy -, --api-key -`,
 	HelpAsk: `clank <question> — ask the model. stdin from a pipe is picked up automatically.
 Flags: -c (force stdin read), -r (resume this tab's session),
 -i <file> (attach an image), -p <profile>, -m <id|N> (that model first,
-the rest as fallback), --mode 0|R|W|X, --reasoning <level|off>,
+the rest as fallback), -0|-R|-W|-X, --reasoning <level|off>,
 -v (verbose) / -q (quiet), -- (the rest is question text).
 Everything set by flags applies to this run only.
 A question starting with a command word (models, config…) needs an explicit
@@ -126,7 +128,7 @@ clank language reinstalls automatically.`,
 	StdinReadFail:     "could not read stdin to the end: %v — context may be incomplete",
 	UnknownFlag:       "unknown flag: %s (if it is part of the question, put -- before it)",
 	NothingToAsk:      "nothing to ask",
-	AskUsage:          "usage: clank [-c] [-r] [-p profile] [-m model] [--mode m] <question>",
+	AskUsage:          "usage: clank [-c] [-r] [-0|-R|-W|-X] [-p profile] [-m model] <question>",
 	ProfileDetail:     "profile %s, models: %s, mode: %s",
 	ReadingStdin:      "reading stdin, Ctrl-D when done",
 	StdinBytes:        "stdin context: %d bytes",
@@ -314,11 +316,10 @@ Changes the active profile (or the one given with -p). "-" resets a field.
 Models are edited separately: clank help config model.`,
 	HelpMode: `clank mode [0|R|W|X] — what the model may do (global).
   0 — text only, no tools (default)
-  R — reads run freely, everything else asks for each action
-  W — reads and file edits run freely, commands ask
-  X — everything without asking, including keys and paths outside the directory
-In R and W, reads outside the working directory, ~/.ssh, ~/.gnupg and the
-clank config still ask. For a single run — the --mode flag.`,
+  R — reads anywhere run freely, writes and commands ask
+  W — reads and writes anywhere run freely, commands ask
+  X — everything without asking
+For a single run — -0|-R|-W|-X.`,
 	ListModels:      "active: %s, models: %d",
 	MarkActive:      "(active)",
 	MarkDisabled:    "(off)",
@@ -399,18 +400,49 @@ list order = fallback order, the active model is the first enabled one.
   no model in the profile has a bigger context than %s`,
 	CtxUnknown: `%v
   %s has no context size set, nothing to compare with: clank config model edit %s --context <tokens>`,
-	EffortDropped: "%s does not accept reasoning %q — sending without it",
-	ErrShortCtx:   "context overflow",
-	HintQuota:     "the key is out of credits or quota",
-	HintTooLarge:  "request too large — clank session clear or send less data and fewer images",
-	ImagesDropped: "The model does not support images, answering without them",
-	NoToolModels:  "the history has tool calls but no model in the chain has tools — clank session clear or --tools true on a model",
-	NoToolsMarked: "%s does not support tools — marked in the config",
-	PickPrompt:    "number (Enter — stop): ",
-	PickToolModel: "models with tools:",
-	DashRunning:   "dashboard already running, pid %d",
-	DashBadPort:   "bad port: %s",
-	DashListen:    "cannot listen on %s: %v",
-	DashStarted:   "dashboard: %s",
-	DashBadActive: "active profile %s is not in the list",
+	EffortDropped:       "%s does not accept reasoning %q — sending without it",
+	ErrShortCtx:         "context overflow",
+	HintQuota:           "the key is out of credits or quota",
+	HintTooLarge:        "request too large — clank session clear or send less data and fewer images",
+	ImagesDropped:       "The model does not support images, answering without them",
+	NoToolModels:        "the history has tool calls but no model in the chain has tools — clank session clear or --tools true on a model",
+	NoToolsMarked:       "%s does not support tools — marked in the config",
+	PickPrompt:          "number (Enter — stop): ",
+	PickToolModel:       "models with tools:",
+	DashRunning:         "dashboard already running, pid %d",
+	DashBadPort:         "bad port: %s",
+	DashListen:          "cannot listen on %s: %v",
+	DashStarted:         "dashboard: %s",
+	DashBadActive:       "active profile %s is not in the list",
+	ShellUsage:          "usage: clank shell",
+	ShellNoTTY:          "a terminal is required",
+	ShellHeader:         "%s/%s, %s, %s",
+	ShellReasonOn:       "reasoning on",
+	ShellReasonOff:      "reasoning off",
+	ShellReasonUnset:    "reasoning unset",
+	ShellCurrent:        "current: %s",
+	ShellReasonOnVal:    "on (%s)",
+	ShellReasonOffVal:   "off",
+	ShellReasonUnsetVal: "unset",
+	ShellBadCmd:         "unknown command: /%s",
+	ShellNoLevel:        "reasoning on: neither the model nor the profile has a level",
+	ShellCtxCleared:     "context cleared",
+	ShellMark:           "(current)",
+	ShellRawFail:        "failed to switch the terminal to raw mode: %v",
+	HelpShell: `clank shell — interactive prompt. clank with no arguments does the same.
+
+  /mode [0|R|W|X]       mode for this session. no argument — options and the current one
+  /model [id|N]         model for this session. no argument — the profile's list
+  /profile [name]       profile for this session. no argument — the list
+  /reasoning [on|off]   reasoning for this session. on takes the model's level, else the profile's
+  /clear                drop the context. the next question has no history
+  /exit, /quit          leave
+  /help                 this text
+
+Text without / goes to the model. A leading // drops one slash.
+Enter sends. Shift+Enter, where the terminal emits it, or Ctrl+J — a new line.
+Alt+arrows move by word. Alt+Delete deletes the word forward, Alt+Backspace — back.
+Ctrl+C clears the line. Ctrl+D on an empty line exits.
+Mode, model, profile and reasoning changes are not written to the config.
+The first question has no history, later ones continue it. Switching profile clears the context.`,
 }

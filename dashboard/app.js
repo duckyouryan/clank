@@ -43,6 +43,7 @@ var STR = {
     context: "Context",
     contextNote: "",
     disabled: "disabled",
+    enabled: "enabled",
     up: "Up",
     down: "Down",
     remove: "Remove",
@@ -117,6 +118,7 @@ var STR = {
     context: "Контекст",
     contextNote: "",
     disabled: "выключена",
+    enabled: "включена",
     up: "Выше",
     down: "Ниже",
     remove: "Убрать",
@@ -726,12 +728,15 @@ function modelRow(pi, j) {
   var sw = el("label", "kit-check kit-switch");
   var swIn = el("input", "kit-check-native");
   swIn.type = "checkbox";
-  swIn.checked = !!m.disabled;
+  swIn.checked = !m.disabled;
   swIn.setAttribute("data-path", "profiles." + pi + ".models." + j + ".disabled");
-  on(swIn, "change", function () { m.disabled = swIn.checked; });
+  on(swIn, "change", function () {
+    m.disabled = !swIn.checked;
+    sw.setAttribute("title", m.disabled ? L.disabled : L.enabled);
+  });
   sw.appendChild(swIn);
   sw.appendChild(el("span", "kit-check-face"));
-  sw.setAttribute("title", L.disabled);
+  sw.setAttribute("title", m.disabled ? L.disabled : L.enabled);
   row.appendChild(up);
   row.appendChild(down);
   row.appendChild(rm);
