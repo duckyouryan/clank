@@ -1,33 +1,35 @@
-_Читать на русском: [README.ru.md](README.ru.md)_
+_Read in English: [README.en.md](README.en.md)_
 
 # clank
 
-A small CLI agent for the terminal.
+Небольшая CLI утилита-агент для терминала.
 
 ```bash
-dmesg | tail -50 | clank "what's wrong here"
-clank "why doesn't grub see the second disk"
+dmesg | tail -50 | clank "в чём тут ошибка"
+clank "почему grub не видит второй диск"
 ```
 
-Works with any OpenAI-compatible API: cloud providers, local Ollama / LocalAI / vLLM.
+Работает с любым OpenAI-совместимым API: облачные провайдеры, локальные Ollama / LocalAI / vLLM.
 
 
-## What it can do
+## Что умеет
 
-- Answers questions in plain text, no markdown garbage (depends on used model).
-- Reads context from a pipe: logs, diffs, output of any commands.
-- Remembers the conversation within the terminal tab — `clank -r "now this way"`.
-- Can run commands itself to figure things out.
-- If the question is unclear — asks back, suggests options.
-- Understands images: `clank -i screen.png "what's wrong here"`, or asks permission to read them (e.g. for `clank "find all pictures with triangles"` it loads them itself).
+- Отвечает на вопросы обычным текстом, без markdown-мусора (зависит от используемой модели).
+- Читает контекст из пайпа: логи, диффы, вывод любых команд.
+- Помнит разговор в пределах вкладки терминала — `clank -r "а теперь так"`.
+- Может сам посмотреть файлы, поправить их и выполнить команду.
+- Если вопрос неясный — переспросит, предложит варианты.
+- Понимает картинки: `clank -i скрин.png "что тут не так"`. Модель со зрением может открыть картинку с диска сама.
+- Интерактивный ввод: `clank` без аргументов или `clank shell`.
+- Настройки в браузере: `clank config serve-dashboard` (по умолчанию `localhost:26000`).
 
 
-## Installation
+## Установка
 
-Release builds are on the releases page: https://github.com/Gangsta0607/clank/releases
-Put it in your PATH and you're good to go.
+Готовые сборки лежат на странице релизов: https://github.com/Gangsta0607/clank/releases
+Положи бинарник в папку в PATH и можешь пользоваться.
 
-## Install from source
+## Установка из исходников
 
 ```bash
 git clone https://github.com/Gangsta0607/clank.git
@@ -37,25 +39,34 @@ sudo make install
 ```
 
 
-## Quick start
+## Быстрый старт
 
 ```bash
 clank config create home --api-url https://api.example.com --api-key sk-... \
   --model some-model --tools true --vision true
-clank "connection check"
+clank "проверка связи"
 ```
 
-`clank models` lists what the provider offers. If you have several providers — create a profile for each (`clank config create ...`) and switch between them (`clank config use ...`); for a single run use `-p <profile>`.
+`clank models` покажет, какие модели есть у провайдера. Если провайдеров несколько — заведи под каждый свой профиль (`clank config create ...`) и переключайся между ними (`clank config use ...`); на один запуск — `-p <профиль>`.
 
-What the model may do is set by the mode: `clank mode 0` (default: text only), `R` (reads freely, everything else asks), `W` (reads and file edits freely, commands ask) or `X` (no confirmations).
+Что модели можно делать, задаёт режим:
+
+- `0` — только текст, инструментов нет (по умолчанию)
+- `R` — чтение где угодно само, запись и команды с вопросом
+- `W` — чтение и запись где угодно сами, команды с вопросом
+- `X` — всё без вопросов
+
+`clank mode R` пишет режим в настройки. На один запуск — `-0`, `-R`, `-W` или `-X`, в настройки это не попадает.
+
+`clank` или `clank shell` открывает строку ввода. `/mode`, `/model`, `/profile` и `/reasoning` действуют только в этой сессии. Первый вопрос без истории, следующие её продолжают. `/clear` стирает контекст, `/exit` выходит.
 
 
-The full list of commands and flags is in the built-in help:
+Полный список команд и флагов — во встроенной справке:
 
 ```bash
 clank help
 ```
 
-## License
+## Лицензия
 
 MIT / Public Domain.

@@ -3,7 +3,7 @@ var dashLang = dashLang || "en";
 
 var STR = {
   en: {
-    title: "clank",
+    title: "Настройки clank",
     save: "Save",
     general: "General",
     active: "Active profile",
@@ -78,7 +78,7 @@ var STR = {
     badActive: "Active profile is not in the list."
   },
   ru: {
-    title: "clank",
+    title: "Настройки clank",
     save: "Сохранить",
     general: "Общее",
     active: "Активный профиль",
