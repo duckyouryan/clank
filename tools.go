@@ -137,16 +137,15 @@ func editFileTool() toolDef {
 // tools получает пустой набор; в режиме read запись и shell не отдаются
 // вовсе — модели нечего пытаться вызвать.
 func toolsFor(m ModelEntry, mode ToolMode) []toolDef {
-	if !m.Tools {
+	if !m.Tools || mode == Mode0 {
 		return nil
 	}
 	tools := []toolDef{listDirTool(), readFileTool(), grepTool(), questionTool()}
 	if m.Vision {
 		tools = append(tools, viewImageTool())
 	}
-	if mode != ModeRead {
-		tools = append(tools, writeFileTool(), editFileTool(), shellTool())
-	}
+	// R тоже получает запись и shell: они есть, но каждое действие спрашивается.
+	tools = append(tools, writeFileTool(), editFileTool(), shellTool())
 	return tools
 }
 
@@ -318,22 +317,25 @@ type toolEnv struct {
 	timeout time.Duration
 }
 
-// confirmRead — чтение само внутри cwd; снаружи — с вопросом (кроме auto);
-// ключи и конфиги — всегда с вопросом.
+// confirmRead — внутри cwd само. Вне папки и в каталогах ключей — вопрос,
+// кроме X: там не спрашивается ничего.
 func confirmRead(env toolEnv, pi pathInfo, what string) bool {
-	switch {
-	case pi.sensitive:
-		return confirmTool(fmt.Sprintf(M.ToolWantsSens, what), sanitizeForDisplay(pi.real))
-	case !pi.inside && env.mode != ModeAuto:
-		return confirmTool(fmt.Sprintf(M.ToolWantsOut, what), sanitizeForDisplay(pi.real))
+	if env.mode != ModeX && (pi.sensitive || !pi.inside) {
+		title := fmt.Sprintf(M.ToolWantsOut, what)
+		if pi.sensitive {
+			title = fmt.Sprintf(M.ToolWantsSens, what)
+		}
+		return confirmTool(title, sanitizeForDisplay(pi.real))
 	}
 	info(M.ToolDoing, what, sanitizeForDisplay(pi.shown))
 	return true
 }
 
-// confirmWrite — в ask всегда вопрос, в auto сам (кроме ключей и конфигов).
+// confirmWrite — R спрашивает всегда. W сам только внутри cwd и не в ключах.
+// X сам всегда.
 func confirmWrite(env toolEnv, pi pathInfo, what, preview string) bool {
-	if env.mode == ModeAuto && !pi.sensitive {
+	free := env.mode == ModeX || (env.mode == ModeW && pi.inside && !pi.sensitive)
+	if free {
 		info(M.ToolDoing, what, sanitizeForDisplay(pi.shown))
 		return true
 	}
@@ -361,10 +363,9 @@ func runToolCall(env toolEnv, tc toolCall) (chatMessage, *chatMessage, toolVerdi
 		args = []byte("{}")
 	}
 
-	writeTool := tc.Function.Name == shellToolName || tc.Function.Name == writeFileToolName || tc.Function.Name == editFileToolName
-	if writeTool && env.mode == ModeRead {
+	if env.mode == Mode0 {
 		warn(M.ToolReadOnly, sanitizeForDisplay(tc.Function.Name))
-		return mk("error: " + tc.Function.Name + " is not available in read-only mode; tell the user to rerun with --mode ask"), nil, verdictInvalid
+		return mk("error: " + tc.Function.Name + " is not available in mode 0"), nil, verdictInvalid
 	}
 
 	switch tc.Function.Name {
@@ -425,7 +426,7 @@ func runShellTool(env toolEnv, args []byte, mk func(string) chatMessage) (chatMe
 		return toolErr(mk, "command is empty, nothing was run")
 	}
 
-	if env.mode == ModeAuto {
+	if env.mode == ModeX {
 		info(M.RunAuto, sanitizeForDisplay(cmdStr))
 	} else if !confirmTool(M.ModelWantsRun, indentBlock(sanitizeForDisplay(cmdStr), "    ")) {
 		return declined(mk)

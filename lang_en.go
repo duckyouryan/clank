@@ -11,7 +11,7 @@ usage:
   clank -i <file> <question>            attach an image (PNG, JPG, WebP, GIF)
   clank -p <profile> <question>         another profile for this run
   clank -m <id|N> <question>            another model for this run (the rest as fallback)
-  clank --mode ask|read|auto <question> permission mode for this run
+  clank --mode 0|R|W|X <question>      permission mode for this run
   clank --reasoning <level|off> ...     reasoning level for this run
   clank -v | -q <question>              verbose log / quiet
   clank -- <question>                   the rest is question text even if it looks like a flag
@@ -24,7 +24,7 @@ usage:
   clank config model list|add|edit|rm|activate|move|enable|disable ...
   clank models [-p <name>] [filter]     the provider's models (a hint for model add)
 
-  clank mode [ask|read|auto]            permission mode (no argument — show)
+  clank mode [0|R|W|X]                  permission mode (no argument — show)
   clank lang [en|ru|auto]               interface language
   clank session show | clear [--all] | list
   clank completion [install|uninstall|print] [shell]
@@ -75,7 +75,7 @@ the value "-" resets a field: --proxy -, --api-key -`,
 	HelpAsk: `clank <question> — ask the model. stdin from a pipe is picked up automatically.
 Flags: -c (force stdin read), -r (resume this tab's session),
 -i <file> (attach an image), -p <profile>, -m <id|N> (that model first,
-the rest as fallback), --mode ask|read|auto, --reasoning <level|off>,
+the rest as fallback), --mode 0|R|W|X, --reasoning <level|off>,
 -v (verbose) / -q (quiet), -- (the rest is question text).
 Everything set by flags applies to this run only.
 A question starting with a command word (models, config…) needs an explicit
@@ -276,7 +276,7 @@ clank language reinstalls automatically.`,
 	ShellUnknown:      "unknown",
 	AllDisabled:       "all models are disabled — no requests will go out (clank config model enable <id|N>)",
 	BadBool:           "%s: expected true or false, got %q",
-	BadMode:           "unknown mode: %s (ask, read or auto)",
+	BadMode:           "unknown mode: %s (0, R, W or X)",
 	BadPos:            "position is a whole number from 1, not %q",
 	BadReasoning:      "reasoning: give a concrete level (low, medium, high…) or off, not %q",
 	ColModel:          "model",
@@ -312,22 +312,26 @@ or discard the site's changes. Copy before the write: config.json.YYYYMMDDTHHMMS
                   [--exec-timeout <sec>]
 Changes the active profile (or the one given with -p). "-" resets a field.
 Models are edited separately: clank help config model.`,
-	HelpMode: `clank mode [ask|read|auto] — what the model may do (global).
-  ask  — reads run freely, file writes and commands need confirmation (default)
-  read — read-only: write tools and the shell are not given to the model
-  auto — everything without confirmation
-Reading outside the working directory asks first (except auto); ~/.ssh,
-~/.gnupg and the clank config always ask. For a single run — the --mode flag.`,
-	ListModels:     "active: %s, models: %d",
-	MarkActive:     "(active)",
-	MarkDisabled:   "(off)",
-	ModeAskDesc:    "ask — reads run freely, file writes and commands need confirmation",
-	ModeAutoDesc:   "auto — run everything without confirmation",
-	ModeIs:         "mode:",
-	ModeReadDesc:   "read — read-only, nothing can be changed",
-	ModelAdded:     "model %s added to profile %s",
-	ModelExists:    "model %s is already in the profile",
-	ModelFlagFirst: "%s belongs to a model — put --model <id> before it",
+	HelpMode: `clank mode [0|R|W|X] — what the model may do (global).
+  0 — text only, no tools (default)
+  R — reads run freely, everything else asks for each action
+  W — reads and file edits run freely, commands ask
+  X — everything without asking, including keys and paths outside the directory
+In R and W, reads outside the working directory, ~/.ssh, ~/.gnupg and the
+clank config still ask. For a single run — the --mode flag.`,
+	ListModels:      "active: %s, models: %d",
+	MarkActive:      "(active)",
+	MarkDisabled:    "(off)",
+	Mode0Desc:       "0 — text only, no tools",
+	ModeRDesc:       "R — reads run freely, everything else asks",
+	ModeWDesc:       "W — reads and file edits run freely, commands ask",
+	ModeXDesc:       "X — everything without asking",
+	ModeIs:          "mode:",
+	ModeMigrated:    "mode %s rewritten as %s",
+	ModeMigrateFail: "could not rewrite mode: %v",
+	ModelAdded:      "model %s added to profile %s",
+	ModelExists:     "model %s is already in the profile",
+	ModelFlagFirst:  "%s belongs to a model — put --model <id> before it",
 	ModelUsage: `usage: clank config model <command> [-p <profile>]
   list                          models with numbers; a number works instead of an id
   add <id> [--pos N] [--name <title>] [--reasoning <level|off>]

@@ -47,7 +47,7 @@ clank "connection check"
 
 `clank models` lists what the provider offers. If you have several providers — create a profile for each (`clank config create ...`) and switch between them (`clank config use ...`); for a single run use `-p <profile>`.
 
-What the model may do is set by the mode: `clank mode ask` (default: reads freely, file writes and commands need confirmation), `read` (read-only) or `auto` (no confirmations).
+What the model may do is set by the mode: `clank mode 0` (default: text only), `R` (reads freely, everything else asks), `W` (reads and file edits freely, commands ask) or `X` (no confirmations).
 
 
 The full list of commands and flags is in the built-in help:

@@ -103,7 +103,7 @@ func TestReadToolsInsideAndDeclinedOutside(t *testing.T) {
 	os.WriteFile(filepath.Join(filepath.Dir(work), "outside.txt"), []byte("secret"), 0644)
 	os.Symlink(filepath.Join(filepath.Dir(work), "outside.txt"), filepath.Join(work, "link-out"))
 
-	env := toolEnv{mode: ModeAsk}
+	env := toolEnv{mode: ModeR}
 
 	out, v := call(t, env, listDirToolName, map[string]any{"path": ".", "recursive": true, "pattern": "*.go"})
 	if v != verdictOK || !strings.Contains(out, "a/b/f.go") || strings.Contains(out, "top.txt") {
@@ -143,7 +143,7 @@ func TestReadToolsInsideAndDeclinedOutside(t *testing.T) {
 
 func TestWriteEditAuto(t *testing.T) {
 	_, work := sandbox(t)
-	env := toolEnv{mode: ModeAuto}
+	env := toolEnv{mode: ModeX}
 
 	out, v := call(t, env, writeFileToolName, map[string]any{"path": "deep/dir/new.txt", "content": "hello world\nhello again\n"})
 	if v != verdictOK {
@@ -184,37 +184,37 @@ func TestWriteEditAuto(t *testing.T) {
 	}
 }
 
-func TestSensitiveAlwaysConfirmedEvenInAuto(t *testing.T) {
+func TestSensitiveAsksUnlessX(t *testing.T) {
 	home, _ := sandbox(t)
 	if haveTTY() {
 		t.Skip("есть управляющий терминал")
 	}
 	os.WriteFile(filepath.Join(home, ".ssh", "id_x"), []byte("PRIVATE"), 0600)
-	env := toolEnv{mode: ModeAuto}
-	out, v := call(t, env, readFileToolName, map[string]any{"path": "~/.ssh/id_x"})
+	out, v := call(t, toolEnv{mode: ModeW}, readFileToolName, map[string]any{"path": "~/.ssh/id_x"})
 	if v != verdictDeclined || strings.Contains(out, "PRIVATE") {
-		t.Errorf("sensitive read in auto must need confirmation: %v %q", v, out)
+		t.Errorf("sensitive read in W must need confirmation: %v %q", v, out)
 	}
-	out, v = call(t, env, writeFileToolName, map[string]any{"path": "~/.ssh/authorized_keys", "content": "evil"})
+	out, v = call(t, toolEnv{mode: ModeW}, writeFileToolName, map[string]any{"path": "~/.ssh/authorized_keys", "content": "evil"})
 	if v != verdictDeclined {
-		t.Errorf("sensitive write in auto must need confirmation: %v %q", v, out)
+		t.Errorf("sensitive write in W must need confirmation: %v %q", v, out)
 	}
-	if _, err := os.Stat(filepath.Join(home, ".ssh", "authorized_keys")); err == nil {
-		t.Errorf("file was written")
+	out, v = call(t, toolEnv{mode: ModeX}, readFileToolName, map[string]any{"path": "~/.ssh/id_x"})
+	if v != verdictOK || !strings.Contains(out, "PRIVATE") {
+		t.Errorf("sensitive read in X must run: %v %q", v, out)
 	}
 }
 
-func TestReadModeRefusesWrites(t *testing.T) {
+func TestMode0RefusesTools(t *testing.T) {
 	_, work := sandbox(t)
-	env := toolEnv{mode: ModeRead}
-	for _, name := range []string{writeFileToolName, editFileToolName, shellToolName} {
+	env := toolEnv{mode: Mode0}
+	for _, name := range []string{writeFileToolName, editFileToolName, shellToolName, readFileToolName} {
 		_, v := call(t, env, name, map[string]any{"path": "x.txt", "content": "x", "command": "touch x.txt", "old_string": "a", "new_string": "b"})
 		if v != verdictInvalid {
-			t.Errorf("%s in read mode: verdict %v", name, v)
+			t.Errorf("%s in mode 0: verdict %v", name, v)
 		}
 	}
 	if _, err := os.Stat(filepath.Join(work, "x.txt")); err == nil {
-		t.Errorf("file created in read mode")
+		t.Errorf("file created in mode 0")
 	}
 }
 
@@ -226,20 +226,19 @@ func TestToolsForMode(t *testing.T) {
 		}
 		return strings.Join(n, ",")
 	}
-	if got := toolsFor(ModelEntry{Tools: false}, ModeAuto); got != nil {
+	if got := toolsFor(ModelEntry{Tools: true}, Mode0); got != nil {
+		t.Errorf("mode 0 got tools: %s", names(got))
+	}
+	if got := toolsFor(ModelEntry{Tools: false}, ModeX); got != nil {
 		t.Errorf("no-tools model got tools: %s", names(got))
 	}
-	read := names(toolsFor(ModelEntry{Tools: true}, ModeRead))
-	if strings.Contains(read, writeFileToolName) || strings.Contains(read, shellToolName) || strings.Contains(read, viewImageToolName) {
-		t.Errorf("read mode tools: %s", read)
-	}
-	ask := names(toolsFor(ModelEntry{Tools: true, Vision: true}, ModeAsk))
+	full := names(toolsFor(ModelEntry{Tools: true, Vision: true}, ModeR))
 	for _, n := range []string{listDirToolName, readFileToolName, grepToolName, writeFileToolName, editFileToolName, shellToolName, questionToolName, viewImageToolName} {
-		if !strings.Contains(ask, n) {
-			t.Errorf("ask mode misses %s: %s", n, ask)
+		if !strings.Contains(full, n) {
+			t.Errorf("mode R misses %s: %s", n, full)
 		}
 	}
-	for _, td := range toolsFor(ModelEntry{Tools: true, Vision: true}, ModeAsk) {
+	for _, td := range toolsFor(ModelEntry{Tools: true, Vision: true}, ModeR) {
 		if !json.Valid(td.Function.Parameters) {
 			t.Errorf("schema of %s is not valid JSON", td.Function.Name)
 		}

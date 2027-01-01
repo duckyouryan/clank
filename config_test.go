@@ -44,8 +44,8 @@ func TestMigrateLegacyConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cf.mode() != ModeAuto {
-		t.Errorf("yolo:true must become mode auto, got %q", cf.Mode)
+	if cf.mode() != ModeX {
+		t.Errorf("yolo:true must become mode X, got %q", cf.Mode)
 	}
 	h := cf.Profiles["home"]
 	if len(h.Models) != 2 || !h.Models[0].Tools || !h.Models[1].Tools || !h.Models[0].Vision {
@@ -80,13 +80,45 @@ func TestMigrateLegacyConfig(t *testing.T) {
 	}
 }
 
+func TestMigrateStoredModeOnce(t *testing.T) {
+	applyLang(LangEN)
+	path := writeConfig(t, `{"active":"a","mode":"ask","profiles":{"a":{"base_url":"http://a","models":[{"id":"m"}]}}}`)
+	migrateStoredMode()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), `"mode": "0"`) || strings.Contains(string(data), `"ask"`) {
+		t.Fatalf("ask was not rewritten:\n%s", data)
+	}
+	before, _ := os.Stat(path)
+	migrateStoredMode()
+	after, _ := os.Stat(path)
+	if !after.ModTime().Equal(before.ModTime()) || after.Size() != before.Size() {
+		t.Fatal("second migrate rewrote the file")
+	}
+
+	writeConfig(t, `{"active":"a","mode":"read","profiles":{"a":{"base_url":"http://a","models":[{"id":"m"}]}}}`)
+	migrateStoredMode()
+	cf, err := loadConfigFile()
+	if err != nil || cf.Mode != ModeR {
+		t.Fatalf("read → R: %q %v", cf.Mode, err)
+	}
+	writeConfig(t, `{"active":"a","mode":"auto","profiles":{"a":{"base_url":"http://a","models":[{"id":"m"}]}}}`)
+	migrateStoredMode()
+	cf, err = loadConfigFile()
+	if err != nil || cf.Mode != ModeX {
+		t.Fatalf("auto → X: %q %v", cf.Mode, err)
+	}
+}
+
 func TestUpdateConfigKeepsConcurrentChanges(t *testing.T) {
 	applyLang(LangEN)
 	writeConfig(t, `{"active":"a","profiles":{"a":{"base_url":"http://a","models":[{"id":"m","tools":true,"vision":false}]}}}`)
 	stale, _ := loadConfigFile()
 	// «Другая вкладка» меняет конфиг.
 	if _, err := updateConfig(func(cf *ConfigFile) error {
-		cf.Mode = ModeRead
+		cf.Mode = ModeR
 		return nil
 	}); err != nil {
 		t.Fatal(err)
@@ -100,7 +132,7 @@ func TestUpdateConfigKeepsConcurrentChanges(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cf.Mode != ModeRead || cf.Language != "ru" {
+	if cf.Mode != ModeR || cf.Language != "ru" {
 		t.Errorf("lost update: mode=%q lang=%q", cf.Mode, cf.Language)
 	}
 }

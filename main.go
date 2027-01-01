@@ -14,6 +14,7 @@ func usage() {
 
 func main() {
 	initLang()
+	migrateStoredMode()
 	if len(os.Args) < 2 {
 		usage()
 		os.Exit(exitConfig)

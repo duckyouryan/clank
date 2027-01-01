@@ -74,7 +74,7 @@ func TestApplyDashKeepsBookkeeping(t *testing.T) {
 	}
 	in := dashPut{
 		Active:   "new",
-		Mode:     "ask",
+		Mode:     "0",
 		Language: "auto",
 		Profiles: []dashProfile{{
 			Name:    "new",
@@ -107,7 +107,7 @@ func TestApplyDashKeepsBookkeeping(t *testing.T) {
 	if p.Models[0].Reasoning != "off" {
 		t.Fatalf("reasoning = %s", p.Models[0].Reasoning)
 	}
-	if out.Mode != "" || out.Language != "" || out.Active != "new" {
+	if out.Mode != Mode0 || out.Language != "" || out.Active != "new" {
 		t.Fatalf("mode/lang/active = %q %q %q", out.Mode, out.Language, out.Active)
 	}
 

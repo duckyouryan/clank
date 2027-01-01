@@ -100,7 +100,7 @@ clank config edit   [-p name] [--rename] [--api-url] [--api-key] [--proxy] [--re
 clank config list | show [name] | use <name> | rm <name> [-y]
 clank config model list|add|edit|rm|activate|move|enable|disable <id|N> [-p name] [flags]
 clank models [-p name] [--all] [filter]
-clank mode [show|ask|read|auto]
+clank mode [show|0|R|W|X]
 ```
 
 - `scanFlags` keeps flag **order**: in `create`, model flags apply to the last `--model`; a model flag before any `--model` is an error. Profile-level reasoning is `--reasoning-default`, so there is no ambiguity with the per-model `--reasoning`.
@@ -122,7 +122,7 @@ clank mode [show|ask|read|auto]
 - `-c/--context`, `-r/--resume`, `-v/--verbose`, `-q/--quiet`, `-i/--image <file>` (repeatable), `--`
 - `-p/--profile <name>` — profile for this run
 - `-m/--model <id|N>` — that model goes first (even if disabled), the rest of the enabled chain stays as fallback
-- `--mode ask|read|auto` — permission mode for this run
+- `--mode 0|R|W|X` — permission mode for this run
 - `--reasoning <level|off>` — overrides model and profile reasoning for this run
 
 **Nothing set by flags is persisted** — not in the config, not in the session.
@@ -165,7 +165,7 @@ clank mode [show|ask|read|auto]
 
 Schemas and tool results to the model are **English and never localized**. Caps protect the context; there is no hardcoded skip list (`.git`, `node_modules`) — the model narrows the path itself.
 
-`toolsFor(model, mode)`: a model with `tools=false` gets nothing; `read` mode does not send write tools or the shell at all; `view_image` only with `vision`. If a model calls a write tool in `read` mode anyway, it gets an error.
+`toolsFor(model, mode)`: a model with `tools=false` gets nothing; mode `0` gets nothing even if the model has tools; `R`/`W`/`X` get read, write and shell (`view_image` only with `vision`). Confirmation is separate from what is offered.
 
 ### Path policy
 
@@ -176,10 +176,13 @@ Schemas and tool results to the model are **English and never localized**. Caps 
 
 | | inside cwd | outside cwd | sensitive |
 |---|---|---|---|
-| read, mode ask/read | auto | confirm | confirm |
-| read, mode auto | auto | auto | confirm |
-| write, mode ask | confirm | confirm | confirm |
-| write, mode auto | auto | auto | confirm |
+| read, mode 0/R/W | auto | confirm | confirm |
+| read, mode X | auto | auto | auto |
+| write, mode 0/R | confirm | confirm | confirm |
+| write, mode W | auto | confirm | confirm |
+| write, mode X | auto | auto | auto |
+| shell, mode 0/R/W | confirm | confirm | confirm |
+| shell, mode X | auto | auto | auto |
 
 Operations run through `os.Root` (`openAt`): inside cwd the root is cwd itself, so neither `..` nor a symlink swapped after the check can escape; outside cwd (after confirmation) the root is the nearest existing ancestor of the target.
 
@@ -366,7 +369,7 @@ Built for **each model attempt** (the fallback may land on a model without tools
 - cwd, hostname, date, detected shell, OS/arch; session-history note
 - With tools: act via tools; look at files with `list_dir`/`read_file`/`grep`, not the shell (those need no confirmation); `question` only for real forks; never announce calls
 - `view_image` paragraph only with `vision`
-- `read` mode: no changes possible, suggest rerunning with `--mode ask`; otherwise: `edit_file`/`write_file` rules, shell for the rest, destructive only on request
+- mode `0` is the no-tools prompt; `R`/`W`/`X` get the tool rules plus one line on what the terminal will confirm
 - Without tools: suggest a one-liner pipe to `clank -r`
 
 The tool list itself is NOT enumerated — schemas are in the request. The prompt carries policy, schemas carry mechanics.

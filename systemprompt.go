@@ -62,13 +62,16 @@ func buildSystemPromptRU(useTools bool, vision bool, mode ToolMode, cwd, host st
 	if vision {
 		b.WriteString("- Картинки с диска смотри через view_image. Прикреплённые флагом -i приходят отдельными сообщениями — используй их напрямую.\n")
 	}
+	b.WriteString("- Правки файлов — через edit_file (точная замена куска) или write_file (создать/перезаписать целиком). Перед edit_file прочитай файл, чтобы old_string совпал точно.\n")
+	b.WriteString("- run_shell_command — для всего остального: сборка, git, пакеты, процессы.\n")
+	b.WriteString("- Деструктивное (rm, dd, перезапись файлов) — только по явной просьбе. Если просьбы не было, а действие нужно для задачи — спроси через question: что и зачем делаешь, какие последствия, варианты да/нет.\n")
 	switch mode {
-	case ModeRead:
-		b.WriteString("- Режим только чтения: менять файлы и выполнять команды нельзя, таких инструментов у тебя нет. Если задача требует изменений — опиши, что нужно сделать, и скажи, что для выполнения clank надо запустить с --mode ask.\n")
-	default:
-		b.WriteString("- Правки файлов — через edit_file (точная замена куска) или write_file (создать/перезаписать целиком). Перед edit_file прочитай файл, чтобы old_string совпал точно.\n")
-		b.WriteString("- run_shell_command — для всего остального: сборка, git, пакеты, процессы.\n")
-		b.WriteString("- Деструктивное (rm, dd, перезапись файлов) — только по явной просьбе. Если просьбы не было, а действие нужно для задачи — спроси через question: что и зачем делаешь, какие последствия, варианты да/нет.\n")
+	case ModeR:
+		b.WriteString("- Режим R: чтение в рабочей папке само. Запись, команды, чтение вне папки и в каталогах ключей терминал спросит на каждое действие.\n")
+	case ModeW:
+		b.WriteString("- Режим W: чтение и правка файлов в рабочей папке сами. Команды, пути вне папки и каталоги ключей — только после подтверждения в терминале.\n")
+	case ModeX:
+		b.WriteString("- Режим X: подтверждений нет, в том числе для команд и каталогов с ключами.\n")
 	}
 
 	return b.String()
@@ -108,13 +111,16 @@ func buildSystemPromptEN(useTools bool, vision bool, mode ToolMode, cwd, host st
 	if vision {
 		b.WriteString("- Look at on-disk images via view_image. Images attached with -i arrive as separate messages — use them directly.\n")
 	}
+	b.WriteString("- Edit files with edit_file (exact replacement of a fragment) or write_file (create/overwrite whole). Read the file before edit_file so old_string matches exactly.\n")
+	b.WriteString("- run_shell_command — for everything else: builds, git, packages, processes.\n")
+	b.WriteString("- Destructive actions (rm, dd, overwriting files) — only on explicit request. If there was no request but the action is needed for the task — ask via question: what you are doing and why, the consequences, yes/no options.\n")
 	switch mode {
-	case ModeRead:
-		b.WriteString("- Read-only mode: you cannot change files or run commands, those tools are not available. If the task needs changes — describe what has to be done and say that clank must be rerun with --mode ask to do it.\n")
-	default:
-		b.WriteString("- Edit files with edit_file (exact replacement of a fragment) or write_file (create/overwrite whole). Read the file before edit_file so old_string matches exactly.\n")
-		b.WriteString("- run_shell_command — for everything else: builds, git, packages, processes.\n")
-		b.WriteString("- Destructive actions (rm, dd, overwriting files) — only on explicit request. If there was no request but the action is needed for the task — ask via question: what you are doing and why, the consequences, yes/no options.\n")
+	case ModeR:
+		b.WriteString("- Mode R: reads inside the working directory run freely. Writes, commands, reads outside it and in key directories are confirmed in the terminal, each time.\n")
+	case ModeW:
+		b.WriteString("- Mode W: reads and file edits inside the working directory run freely. Commands, paths outside it and key directories need confirmation in the terminal.\n")
+	case ModeX:
+		b.WriteString("- Mode X: nothing is confirmed, including commands and key directories.\n")
 	}
 
 	return b.String()

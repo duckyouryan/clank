@@ -302,7 +302,7 @@ var compEN = compDesc{
 		"model": "model for this run", "mode": "permission mode for this run",
 		"reasoning": "reasoning level for this run", "help": "show help",
 	},
-	modes:   map[string]string{"ask": "confirm writes and commands", "read": "read-only", "auto": "no confirmations", "show": "show mode"},
+	modes:   map[string]string{"0": "text only", "R": "read freely", "W": "read and edit", "X": "no confirmations", "show": "show mode"},
 	session: map[string]string{"show": "show transcript", "clear": "clear session", "list": "list sessions"},
 	compl:   map[string]string{"install": "install", "uninstall": "remove", "print": "print script"},
 	langs:   map[string]string{"en": "English", "ru": "Russian", "auto": "autodetect"},
@@ -330,7 +330,7 @@ var compRU = compDesc{
 		"model": "модель на запуск", "mode": "режим прав на запуск",
 		"reasoning": "уровень reasoning на запуск", "help": "показать справку",
 	},
-	modes:   map[string]string{"ask": "подтверждать запись и команды", "read": "только чтение", "auto": "без подтверждений", "show": "показать режим"},
+	modes:   map[string]string{"0": "только текст", "R": "чтение само", "W": "чтение и правка", "X": "без вопросов", "show": "показать режим"},
 	session: map[string]string{"show": "транскрипт", "clear": "стереть сессию", "list": "список сессий"},
 	compl:   map[string]string{"install": "установить", "uninstall": "убрать", "print": "напечатать"},
 	langs:   map[string]string{"en": "английский", "ru": "русский", "auto": "авто"},
@@ -343,7 +343,7 @@ var (
 	compProfileFl  = []string{"--api-url", "--api-key", "--proxy", "--reasoning-default", "--exec-timeout"}
 	compModelFl    = []string{"--name", "--reasoning", "--tools", "--vision", "--context"}
 	compSession    = []string{"show", "clear", "list"}
-	compModes      = []string{"show", "ask", "read", "auto"}
+	compModes      = []string{"show", "0", "R", "W", "X"}
 	compComplVerbs = []string{"install", "uninstall", "print"}
 	compLangs      = []string{"en", "ru", "auto"}
 	compHelp       = []string{"ask", "models", "config", "session", "mode", "lang", "completion", "update", "purge", "uninstall", "nuke"}
@@ -382,7 +382,7 @@ _clank() {
     '*'{-i,--image}'[` + f["image"] + `]:file:_files' \
     '(-p --profile)'{-p,--profile}'[` + f["profile"] + `]:profile:_clank_profiles' \
     '(-m --model)'{-m,--model}'[` + f["model"] + `]:model:' \
-    '--mode[` + f["mode"] + `]:mode:(ask read auto)' \
+    '--mode[` + f["mode"] + `]:mode:(0 R W X)' \
     '--reasoning[` + f["reasoning"] + `]:level:(` + compLevels + `)' \
     '(-h --help)'{-h,--help}'[` + f["help"] + `]' \
     '1: :->cmds' \
@@ -483,7 +483,7 @@ _clank() {
     -p|--profile)
       COMPREPLY=($(compgen -W "$(` + compProfilesSh + `)" -- "$cur")); return 0 ;;
     --mode)
-      COMPREPLY=($(compgen -W "ask read auto" -- "$cur")); return 0 ;;
+      COMPREPLY=($(compgen -W "0 R W X" -- "$cur")); return 0 ;;
     --reasoning|--reasoning-default)
       COMPREPLY=($(compgen -W "` + compLevels + `" -- "$cur")); return 0 ;;
     --tools|--vision)
@@ -595,7 +595,7 @@ func fishScript(d compDesc) string {
 	w("complete -c clank -s i -l image -r -F -d '%s'", f["image"])
 	w("complete -c clank -s p -l profile -x -a '(__clank_profiles)' -d '%s'", f["profile"])
 	w("complete -c clank -s m -l model -x -d '%s'", f["model"])
-	w("complete -c clank -l mode -x -a 'ask read auto' -d '%s'", f["mode"])
+	w("complete -c clank -l mode -x -a '0 R W X' -d '%s'", f["mode"])
 	w("complete -c clank -l reasoning -x -a '%s' -d '%s'", compLevels, f["reasoning"])
 	w("complete -c clank -s h -l help -d '%s'", f["help"])
 	return b.String()

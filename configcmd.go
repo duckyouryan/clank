@@ -987,12 +987,14 @@ func cmdModels(args []string) int {
 
 func modeLabel(m ToolMode) string {
 	switch m {
-	case ModeAuto:
-		return M.ModeAutoDesc
-	case ModeRead:
-		return M.ModeReadDesc
+	case ModeR:
+		return M.ModeRDesc
+	case ModeW:
+		return M.ModeWDesc
+	case ModeX:
+		return M.ModeXDesc
 	}
-	return M.ModeAskDesc
+	return M.Mode0Desc
 }
 
 func cmdMode(args []string) int {

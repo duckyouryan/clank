@@ -9,6 +9,10 @@ var STR = {
     active: "Active profile",
     none: "none",
     mode: "Mode",
+    mode0: "Text only. No tools.",
+    modeR: "Reads run freely. Everything else asks, each time.",
+    modeW: "Reads and file edits run freely. Commands ask, each time.",
+    modeX: "Everything runs without asking, including keys and other directories.",
     language: "Language",
     auto: "auto",
     completions: "Completion scripts",
@@ -69,6 +73,10 @@ var STR = {
     active: "Активный профиль",
     none: "нет",
     mode: "Режим",
+    mode0: "Только текст. Инструментов нет.",
+    modeR: "Чтение само. Всё остальное спрашивается каждый раз.",
+    modeW: "Чтение и правка файлов сами. Команды спрашиваются каждый раз.",
+    modeX: "Всё без вопросов, включая ключи и чужие каталоги.",
     language: "Язык",
     auto: "авто",
     completions: "Скрипты автодополнения",
@@ -265,12 +273,12 @@ function fromServer(data) {
   }
   state = {
     active: data.active || "",
-    mode: data.mode || "ask",
+    mode: data.mode || "0",
     language: data.language || "auto",
     completions: data.completions || [],
     profiles: profiles
   };
-  if (state.mode !== "read" && state.mode !== "auto") state.mode = "ask";
+  state.mode = ({ "0": "0", r: "R", w: "W", x: "X", ask: "0", read: "R", auto: "X" })[String(state.mode).toLowerCase()] || "0";
   if (state.language !== "ru" && state.language !== "en") state.language = "auto";
 }
 
@@ -362,7 +370,7 @@ function payload(overwrite) {
   return {
     overwrite: !!overwrite,
     active: state.active || "",
-    mode: state.mode === "ask" ? "" : state.mode,
+    mode: state.mode,
     language: state.language === "auto" ? "" : state.language,
     profiles: profiles
   };
@@ -425,7 +433,6 @@ function render() {
   var focusPath = null, i;
   while (page.firstChild) page.removeChild(page.firstChild);
   page.appendChild(renderGeneral());
-  page.appendChild(renderCompletions());
   for (i = 0; i < state.profiles.length; i++) page.appendChild(renderProfile(i));
   page.appendChild(button("kit-btn", L.addProfile));
   on(page.lastChild, "click", function () {
@@ -461,13 +468,28 @@ function renderGeneral() {
   on(sel, "change", function () { state.active = sel.value || ""; });
   stack.appendChild(field(L.active, "", wrap, ""));
   stack.appendChild(segmented("mode", L.mode, [
-    ["ask", "ask"], ["read", "read"], ["auto", "auto"]
-  ], state.mode, function (v) { state.mode = v; }));
+    ["0", "0"], ["R", "R"], ["W", "W"], ["X", "X"]
+  ], state.mode, function (v) {
+    state.mode = v;
+    var note = document.getElementById("mode-note");
+    if (note) {
+      while (note.firstChild) note.removeChild(note.firstChild);
+      note.appendChild(text(modeNote(v)));
+    }
+  }));
+  var modeCap = el("span", "kit-field-note");
+  modeCap.id = "mode-note";
+  modeCap.appendChild(text(modeNote(state.mode)));
+  stack.appendChild(modeCap);
   stack.appendChild(segmented("language", L.language, [
     ["auto", L.auto], ["ru", "ru"], ["en", "en"]
   ], state.language, function (v) { state.language = v; }));
   c.body.appendChild(stack);
   return c;
+}
+
+function modeNote(v) {
+  return { "0": L.mode0, R: L.modeR, W: L.modeW, X: L.modeX }[v] || L.mode0;
 }
 
 function segmented(name, label, items, value, fn) {
@@ -563,17 +585,6 @@ function renderProfile(i) {
   var to = input("text", p.exec_timeout_sec);
   on(to, "input", function () { p.exec_timeout_sec = to.value; });
   stack.appendChild(field(L.timeout, L.timeoutNote, to, "profiles." + i + ".exec_timeout_sec"));
-  var created = el("div", "kit-caption");
-  created.appendChild(text(p.created || L.none));
-  var createdLab = el("span", "kit-field-label");
-  createdLab.appendChild(text(L.created));
-  var createdBox = el("div");
-  createdBox.appendChild(createdLab);
-  createdBox.appendChild(created);
-  var createdNote = el("span", "kit-field-note");
-  createdNote.appendChild(text(L.createdNote));
-  createdBox.appendChild(createdNote);
-  stack.appendChild(createdBox);
   stack.appendChild(renderModels(i));
   c.body.appendChild(stack);
   return c;
@@ -594,13 +605,22 @@ function renderModels(pi) {
     var table = el("table", "kit-table");
     var head = el("thead");
     var hr = el("tr");
-    var cols = [L.id, L.modelName, L.tools, L.vision, L.reasoning, L.context, L.disabled, ""];
+    var cols = [L.id, L.modelName, L.reasoning, L.context];
     var c, th;
     for (c = 0; c < cols.length; c++) {
       th = el("th");
       th.appendChild(text(cols[c]));
       hr.appendChild(th);
     }
+    th = el("th");
+    th.setAttribute("title", L.tools);
+    th.innerHTML = ICON_WRENCH;
+    hr.appendChild(th);
+    th = el("th");
+    th.setAttribute("title", L.vision);
+    th.innerHTML = ICON_EYE;
+    hr.appendChild(th);
+    hr.appendChild(el("th"));
     head.appendChild(hr);
     table.appendChild(head);
     var body = el("tbody");
@@ -609,9 +629,6 @@ function renderModels(pi) {
     table.appendChild(body);
     wrap.appendChild(table);
     box.appendChild(wrap);
-    var ctxNote = el("span", "kit-field-note");
-    ctxNote.appendChild(text(L.contextNote));
-    box.appendChild(ctxNote);
   }
   var add = button("kit-btn kit-small", L.addModel);
   on(add, "click", function () {
@@ -642,12 +659,6 @@ function modelRow(pi, j) {
   name.className = "kit-field-input kit-small";
   on(name, "input", function () { m.name = name.value; });
   td(name, "profiles." + pi + ".models." + j + ".name");
-  var tools = check(m.tools);
-  on(tools.getElementsByTagName("input")[0], "change", function () { m.tools = this.checked; });
-  td(tools, "profiles." + pi + ".models." + j + ".tools");
-  var vision = check(m.vision);
-  on(vision.getElementsByTagName("input")[0], "change", function () { m.vision = this.checked; });
-  td(vision, "profiles." + pi + ".models." + j + ".vision");
   var rs = input("text", m.reasoning);
   rs.className = "kit-field-input kit-small";
   on(rs, "input", function () { m.reasoning = rs.value; });
@@ -656,13 +667,17 @@ function modelRow(pi, j) {
   ctx.className = "kit-field-input kit-small";
   on(ctx, "input", function () { m.context = ctx.value; });
   td(ctx, "profiles." + pi + ".models." + j + ".context");
-  var dis = check(m.disabled);
-  on(dis.getElementsByTagName("input")[0], "change", function () { m.disabled = this.checked; });
-  td(dis, "profiles." + pi + ".models." + j + ".disabled");
+  var tools = check(m.tools);
+  on(tools.getElementsByTagName("input")[0], "change", function () { m.tools = this.checked; });
+  td(tools, "profiles." + pi + ".models." + j + ".tools");
+  var vision = check(m.vision);
+  on(vision.getElementsByTagName("input")[0], "change", function () { m.vision = this.checked; });
+  td(vision, "profiles." + pi + ".models." + j + ".vision");
   var actions = el("td", "kit-cell-actions");
+  var row = el("span", "kit-hstack kit-gap-4");
   var up = button("kit-btn kit-small kit-borderless", "↑", L.up);
   var down = button("kit-btn kit-small kit-borderless", "↓", L.down);
-  var rm = button("kit-btn kit-small kit-borderless kit-tint-danger", "×", L.remove);
+  var rm = iconBtn("kit-btn kit-icon kit-small kit-borderless kit-tint-danger", ICON_TRASH, L.remove);
   if (j === 0) up.disabled = true;
   if (j === p.models.length - 1) down.disabled = true;
   on(up, "click", function () {
@@ -683,9 +698,20 @@ function modelRow(pi, j) {
     p.models.splice(j, 1);
     render();
   });
-  actions.appendChild(up);
-  actions.appendChild(down);
-  actions.appendChild(rm);
+  var sw = el("label", "kit-check kit-switch");
+  var swIn = el("input", "kit-check-native");
+  swIn.type = "checkbox";
+  swIn.checked = !!m.disabled;
+  swIn.setAttribute("data-path", "profiles." + pi + ".models." + j + ".disabled");
+  on(swIn, "change", function () { m.disabled = swIn.checked; });
+  sw.appendChild(swIn);
+  sw.appendChild(el("span", "kit-check-face"));
+  sw.setAttribute("title", L.disabled);
+  row.appendChild(up);
+  row.appendChild(down);
+  row.appendChild(rm);
+  row.appendChild(sw);
+  actions.appendChild(row);
   tr.appendChild(actions);
   return tr;
 }
@@ -765,7 +791,21 @@ function load() {
   });
 }
 
+var ICON_WRENCH = '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4L15 12l-3-3 2.7-2.7z"/></svg>';
+var ICON_EYE = '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+var ICON_TRASH = '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/></svg>';
+
+function iconBtn(cls, svg, title) {
+  var b = el("button", cls);
+  b.type = "button";
+  b.setAttribute("title", title);
+  if (title) b.setAttribute("aria-label", title);
+  b.innerHTML = svg;
+  return b;
+}
+
 function boot() {
+  if (window.kit && kit.accent) kit.accent("4285F4");
   document.title = L.title;
   var title = document.getElementById("title");
   while (title.firstChild) title.removeChild(title.firstChild);

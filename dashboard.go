@@ -101,7 +101,7 @@ func dashView(cf ConfigFile) dashDoc {
 	sort.Strings(names)
 	doc := dashDoc{
 		Active:      cf.Active,
-		Mode:        string(cf.Mode),
+		Mode:        string(cf.mode()),
 		Language:    cf.Language,
 		Completions: cf.Completions,
 		Profiles:    make([]dashProfile, 0, len(names)),
@@ -142,8 +142,8 @@ func validateDash(in dashPut) []dashFieldError {
 	var errs []dashFieldError
 	names := map[string]bool{}
 	origs := map[string]bool{}
-	switch strings.ToLower(strings.TrimSpace(in.Mode)) {
-	case "", "ask", "read", "auto":
+	switch strings.ToUpper(strings.TrimSpace(in.Mode)) {
+	case "", "0", "R", "W", "X":
 	default:
 		errs = append(errs, dashFieldError{Path: "mode", Message: fmt.Sprintf(M.BadMode, in.Mode)})
 	}
@@ -213,13 +213,15 @@ func applyDash(disk ConfigFile, in dashPut, now string) (ConfigFile, []dashField
 		Completions: disk.Completions,
 		Profiles:    map[string]Profile{},
 	}
-	switch strings.ToLower(strings.TrimSpace(in.Mode)) {
-	case "", "ask":
-		out.Mode = ""
-	case "read":
-		out.Mode = ModeRead
-	case "auto":
-		out.Mode = ModeAuto
+	switch strings.ToUpper(strings.TrimSpace(in.Mode)) {
+	case "", "0":
+		out.Mode = Mode0
+	case "R":
+		out.Mode = ModeR
+	case "W":
+		out.Mode = ModeW
+	case "X":
+		out.Mode = ModeX
 	}
 	switch strings.ToLower(strings.TrimSpace(in.Language)) {
 	case "", "auto":

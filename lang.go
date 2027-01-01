@@ -226,10 +226,13 @@ type Msgs struct {
 	ListModels          string
 	MarkActive          string
 	MarkDisabled        string
-	ModeAskDesc         string
-	ModeAutoDesc        string
+	Mode0Desc           string
+	ModeRDesc           string
+	ModeWDesc           string
+	ModeXDesc           string
 	ModeIs              string
-	ModeReadDesc        string
+	ModeMigrated        string
+	ModeMigrateFail     string
 	ModelAdded          string
 	ModelExists         string
 	ModelFlagFirst      string

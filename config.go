@@ -60,23 +60,44 @@ type Profile struct {
 
 // ToolMode — что модели можно делать без спроса. Режим глобальный: это
 // вопрос безопасности, а не провайдера, и `config use` не должен внезапно
-// включать auto.
+// включать X.
+//
+//	0 — только текст, инструментов нет
+//	R — чтение само, остальное с вопросом на каждое действие
+//	W — чтение и правка файлов сами, команды с вопросом
+//	X — всё без вопросов, включая ключи и чужие каталоги
 type ToolMode string
 
 const (
-	ModeAsk  ToolMode = "ask"  // чтение само, запись и shell — с подтверждением
-	ModeRead ToolMode = "read" // только чтение, остальное модели не отдаётся
-	ModeAuto ToolMode = "auto" // всё без подтверждения
+	Mode0 ToolMode = "0"
+	ModeR ToolMode = "R"
+	ModeW ToolMode = "W"
+	ModeX ToolMode = "X"
 )
 
 func parseMode(s string) (ToolMode, bool) {
-	switch ToolMode(strings.ToLower(strings.TrimSpace(s))) {
-	case ModeAsk:
-		return ModeAsk, true
-	case ModeRead:
-		return ModeRead, true
-	case ModeAuto:
-		return ModeAuto, true
+	switch strings.ToUpper(strings.TrimSpace(s)) {
+	case "0":
+		return Mode0, true
+	case "R":
+		return ModeR, true
+	case "W":
+		return ModeW, true
+	case "X":
+		return ModeX, true
+	}
+	return "", false
+}
+
+// legacyMode — старая шкала. Пишется в файл один раз, см. migrateStoredMode.
+func legacyMode(s string) (ToolMode, bool) {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "ask":
+		return Mode0, true
+	case "read":
+		return ModeR, true
+	case "auto":
+		return ModeX, true
 	}
 	return "", false
 }
@@ -85,7 +106,7 @@ func parseMode(s string) (ToolMode, bool) {
 type ConfigFile struct {
 	Active   string             `json:"active"`
 	Profiles map[string]Profile `json:"profiles"`
-	Mode     ToolMode           `json:"mode,omitempty"` // пусто = ask
+	Mode     ToolMode           `json:"mode,omitempty"` // пусто = 0
 	// Language — язык интерфейса: "ru", "en", пусто = по LANG/LC_*.
 	Language string `json:"language,omitempty"`
 	// Completions — куда мы сами ставили скрипты автодополнения;
@@ -97,7 +118,48 @@ func (cf ConfigFile) mode() ToolMode {
 	if m, ok := parseMode(string(cf.Mode)); ok {
 		return m
 	}
-	return ModeAsk
+	if m, ok := legacyMode(string(cf.Mode)); ok {
+		return m
+	}
+	return Mode0
+}
+
+// migrateStoredMode переписывает ask/read/auto и yolo в новую шкалу.
+// Один раз: после записи старых значений в файле уже нет, повторный
+// запуск ничего не пишет. Загрузка сама по себе по-прежнему не пишет —
+// это отдельный шаг на старте команды.
+func migrateStoredMode() {
+	path, err := configPath()
+	if err != nil {
+		return
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return
+	}
+	var probe struct {
+		Mode string `json:"mode"`
+		Yolo *bool  `json:"yolo"`
+	}
+	if json.Unmarshal(data, &probe) != nil {
+		return
+	}
+	next, ok := legacyMode(probe.Mode)
+	from := probe.Mode
+	if !ok && probe.Yolo != nil && *probe.Yolo && strings.TrimSpace(probe.Mode) == "" {
+		next, ok, from = ModeX, true, "yolo"
+	}
+	if !ok {
+		return
+	}
+	if _, err := updateConfig(func(cf *ConfigFile) error {
+		cf.Mode = next
+		return nil
+	}); err != nil {
+		warn(M.ModeMigrateFail, err)
+		return
+	}
+	info(M.ModeMigrated, from, next)
 }
 
 // Путь фиксирован явно (не os.UserConfigDir()) — на macOS это дало бы
@@ -253,7 +315,7 @@ func (cf *ConfigFile) UnmarshalJSON(data []byte) error {
 	}
 	// YOLO и список разрешённых команд заменены режимом.
 	if raw.Yolo != nil && *raw.Yolo && cf.Mode == "" {
-		cf.Mode = ModeAuto
+		cf.Mode = ModeX
 	}
 	return nil
 }
